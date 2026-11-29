@@ -50,3 +50,12 @@ def deactivate_user(user: User) -> User:
     retire_invitations(user)
     end_all_sessions(user)
     return user
+
+
+def reactivate_user(user: User) -> User:
+    """Undo a deactivation: active again if the person ever set a password, else invited (they
+    need a new invitation, since deactivation retired the old link)."""
+    user.deactivated_at = None
+    user.is_active = user.has_usable_password()
+    user.save(update_fields=["is_active", "deactivated_at", "updated_at"])
+    return user

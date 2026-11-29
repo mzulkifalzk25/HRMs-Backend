@@ -43,13 +43,13 @@ def test_signed_in_endpoints_deny_anonymous(method, url):
 
 @pytest.mark.parametrize(("method", "url"), SIGNED_IN)
 def test_signed_in_endpoints_deny_accounts_without_a_role(method, url):
-    """The technical superuser (no role) cannot use the application API (D-041)."""
+    """The platform superuser (no role, no organization) cannot use tenant APIs (D-041)."""
     admin = UserFactory(role="", is_superuser=True, is_staff=True, organization=None)
     client = APIClient()
     access = RefreshToken.for_user(admin).access_token
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
     response = getattr(client, method)(url)
-    assert response.status_code == 403
+    assert response.status_code == 401
     assert set(response.json()) == {"message", "code"}
 
 

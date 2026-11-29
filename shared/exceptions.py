@@ -20,6 +20,11 @@ class AuthenticationError(DomainError):
     default_code = "not_authenticated"
 
 
+class ForbiddenError(DomainError):
+    status_code = 403
+    default_code = "permission_denied"
+
+
 class NotFoundError(DomainError):
     status_code = 404
     default_code = "not_found"

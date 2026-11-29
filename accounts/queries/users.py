@@ -4,11 +4,15 @@ from accounts.models import User
 
 
 def find_user_by_email(email: str) -> User | None:
-    return User.api_objects.filter(email__iexact=email.strip()).first()
+    """Global lookup by login email (emails are unique across organizations)."""
+    return (
+        User.api_objects.select_related("organization").filter(email__iexact=email.strip()).first()
+    )
 
 
 def find_user_by_id(user_id) -> User | None:
-    return User.api_objects.filter(pk=user_id).first()
+    """Global lookup for session tokens; tenant reads use `org_users` instead."""
+    return User.api_objects.select_related("organization").filter(pk=user_id).first()
 
 
 def email_in_use(email: str, exclude_user_id=None) -> bool:

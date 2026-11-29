@@ -12,7 +12,13 @@ EMAIL_TAKEN = "A user with this email already exists."
 
 
 def create_org_user(
-    organization, *, email: str, first_name: str, last_name: str, role: str
+    organization,
+    *,
+    email: str,
+    first_name: str,
+    last_name: str,
+    role: str,
+    department=None,
 ) -> User:
     """Creates an inactive account with no password and emails the invitation (on commit)."""
     if email_in_use(email):
@@ -23,12 +29,13 @@ def create_org_user(
         first_name=first_name,
         last_name=last_name,
         role=role,
+        department=department,
     )
     invite_user(user)
     return user
 
 
-def update_org_user(user: User, changes: dict[str, str]) -> User:
+def update_org_user(user: User, changes: dict) -> User:
     for field, value in changes.items():
         setattr(user, field, value)
     user.save(update_fields=[*changes, "updated_at"])

@@ -8,14 +8,16 @@ class OrgUserCreateWriteSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
     role = serializers.ChoiceField(choices=Role.choices)
+    department_id = serializers.UUIDField()
 
 
 class OrgUserUpdateWriteSerializer(serializers.Serializer):
-    """PATCH: any of the fields; email is fixed (it is the login)."""
+    """PATCH: any of names, role, department; email is fixed (it is the login)."""
 
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False)
     role = serializers.ChoiceField(choices=Role.choices, required=False)
+    department_id = serializers.UUIDField(required=False)
 
     def validate(self, attrs):
         if not attrs:

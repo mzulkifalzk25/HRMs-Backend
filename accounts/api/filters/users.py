@@ -7,11 +7,12 @@ STATUSES = ("invited", "active", "inactive")
 
 
 class OrgUserFilter(django_filters.FilterSet):
-    """`?role=`, `?status=`, `?search=` (name or email, case-insensitive)."""
+    """`?role=`, `?status=`, `?department=`, `?search=` (name or email, case-insensitive)."""
 
     role = django_filters.ChoiceFilter(choices=Role.choices)
     status = django_filters.ChoiceFilter(choices=[(s, s) for s in STATUSES], method="by_status")
     search = django_filters.CharFilter(method="by_search")
+    department = django_filters.UUIDFilter(field_name="department_id")
 
     class Meta:
         model = User

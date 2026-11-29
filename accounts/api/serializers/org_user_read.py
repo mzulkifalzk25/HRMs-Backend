@@ -17,6 +17,7 @@ class OrgUserReadSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "role",
+            "department_id",
             "status",
             "last_login",
             "created_at",

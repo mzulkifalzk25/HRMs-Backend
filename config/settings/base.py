@@ -144,6 +144,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "FormbaxHR API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {"DepartmentStatusEnum": "departments.models.DepartmentStatus"},
 }
 
 LOGGING = {

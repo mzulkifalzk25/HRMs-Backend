@@ -15,7 +15,7 @@ from accounts.use_cases.password.confirm_reset import ConfirmPasswordResetUseCas
 from accounts.use_cases.password.request_reset import RequestPasswordResetUseCase
 from accounts.use_cases.password.validate_reset import ValidateResetTokenUseCase
 from accounts.use_cases.profile.get_current_user import GetCurrentUserUseCase
-from shared.exceptions import AuthenticationError
+from shared.exceptions import AuthenticationError, DomainError
 
 pytestmark = pytest.mark.django_db
 NEW_PASSWORD = "A-brand-new-passphrase"
@@ -73,11 +73,11 @@ class TestChangePassword:
 
     def test_wrong_current_same_and_weak_passwords(self):
         user = UserFactory()
-        with pytest.raises(ValueError, match="current password is incorrect"):
+        with pytest.raises(DomainError, match="current password is incorrect"):
             ChangePasswordUseCase().execute(user, "nope-nope", NEW_PASSWORD)
-        with pytest.raises(ValueError, match="different"):
+        with pytest.raises(DomainError, match="different"):
             ChangePasswordUseCase().execute(user, PASSWORD, PASSWORD)
-        with pytest.raises(ValueError, match="entirely numeric"):
+        with pytest.raises(DomainError, match="entirely numeric"):
             ChangePasswordUseCase().execute(user, PASSWORD, "84720193665")
 
 
@@ -114,7 +114,7 @@ class TestPasswordReset:
         ConfirmPasswordResetUseCase().execute("ok", NEW_PASSWORD)
         user.refresh_from_db()
         assert user.check_password(NEW_PASSWORD)
-        with pytest.raises(ValueError, match="already been used"):
+        with pytest.raises(DomainError, match="already been used"):
             ConfirmPasswordResetUseCase().execute("ok", NEW_PASSWORD)
         with pytest.raises(AuthenticationError):
             RefreshSessionUseCase().execute(session.refresh)
@@ -122,7 +122,7 @@ class TestPasswordReset:
     def test_confirm_rejects_weak_password_without_using_the_link(self):
         user = UserFactory()
         make_reset_token(user, "ok")
-        with pytest.raises(ValueError):
+        with pytest.raises(DomainError):
             ConfirmPasswordResetUseCase().execute("ok", "12345678")
         assert ValidateResetTokenUseCase().execute("ok")[0] == "valid"
 
@@ -141,7 +141,7 @@ class TestInvitations:
     def test_expired_invitation_is_refused(self):
         user = UserFactory(is_active=False)
         make_invitation(user, "inv", expires_in=timedelta(seconds=-1))
-        with pytest.raises(ValueError, match="expired"):
+        with pytest.raises(DomainError, match="expired"):
             AcceptInvitationUseCase().execute("inv", NEW_PASSWORD)
         user.refresh_from_db()
         assert user.is_active is False

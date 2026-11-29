@@ -1,4 +1,4 @@
-"""Normalizes every DRF/Django error into {"message": "<one string>"}."""
+"""Normalizes every DRF/Django error into {"message": "<one string>", "code": "<snake_case>"}."""
 
 import logging
 from typing import Any
@@ -27,12 +27,18 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
     response = exception_handler(exc, context)
     if response is None:
         logger.exception("Unhandled API error", exc_info=exc)
-        return Response({"message": "Something went wrong. Please try again."}, status=500)
+        return Response(
+            {"message": "Something went wrong. Please try again.", "code": "server_error"},
+            status=500,
+        )
 
+    code = getattr(exc, "default_code", None) or "error"
     if isinstance(exc, exceptions.ValidationError):
         message = _first_message(exc.detail)
+        code = "validation_error"
     elif isinstance(exc, exceptions.NotAuthenticated | exceptions.AuthenticationFailed):
         message = "Your session has expired. Please sign in again."
+        code = "not_authenticated"
     elif isinstance(exc, exceptions.PermissionDenied):
         message = "You do not have permission to do this."
     elif isinstance(exc, exceptions.NotFound):
@@ -42,5 +48,5 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
     else:
         message = _first_message(response.data)
 
-    response.data = {"message": message}
+    response.data = {"message": message, "code": code}
     return response

@@ -14,6 +14,7 @@ from accounts.queries import (
     token_status,
 )
 from accounts.tests.helpers import UserFactory, make_reset_token
+from shared.exceptions import DomainError
 
 pytestmark = pytest.mark.django_db
 
@@ -53,9 +54,11 @@ def test_token_status_and_guard():
     assert token_status(find_token(PasswordResetToken, "used"), now) == "used"
     assert token_status(find_token(PasswordResetToken, "nope"), now) == "invalid"
     assert require_usable_token(valid, now) == valid
-    for token, text in [(expired, "expired"), (used, "already been used"), (None, "not valid")]:
-        with pytest.raises(ValueError, match=text):
+    cases = [(expired, "token_expired"), (used, "token_used"), (None, "token_invalid")]
+    for token, code in cases:
+        with pytest.raises(DomainError) as error:
             require_usable_token(token, now)
+        assert error.value.code == code
 
 
 def test_tokens_of_deleted_users_are_not_found():

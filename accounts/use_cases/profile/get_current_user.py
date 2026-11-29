@@ -6,5 +6,5 @@ from shared.exceptions import AuthenticationError
 class GetCurrentUserUseCase:
     def execute(self, user: User) -> User:
         if not can_sign_in(user):
-            raise AuthenticationError(SESSION_EXPIRED)
+            raise AuthenticationError(SESSION_EXPIRED, "session_expired")
         return user

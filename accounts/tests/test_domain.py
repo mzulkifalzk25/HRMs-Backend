@@ -15,7 +15,7 @@ from accounts.domain.services.sessions import (
 from accounts.domain.services.tokens import issue_token
 from accounts.models import InvitationToken, PasswordResetToken, hash_token
 from accounts.tests.helpers import UserFactory
-from shared.exceptions import AuthenticationError
+from shared.exceptions import AuthenticationError, DomainError
 
 pytestmark = pytest.mark.django_db
 
@@ -40,7 +40,7 @@ def test_password_rules():
         ("84720193665", "entirely numeric"),
         ("x" * 129, "128"),
     ]:
-        with pytest.raises(ValueError, match=text):
+        with pytest.raises(DomainError, match=text):
             check_new_password(weak)
     user = UserFactory()
     set_new_password(user, "A-much-better-passphrase")

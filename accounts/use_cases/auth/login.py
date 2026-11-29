@@ -14,9 +14,9 @@ class LoginUseCase:
         user = find_user_by_email(email)
         if user is None:
             make_password(password)  # same hashing cost as a real check (timing)
-            raise AuthenticationError(INVALID_CREDENTIALS)
+            raise AuthenticationError(INVALID_CREDENTIALS, "invalid_credentials")
         if not user.check_password(password) or not can_sign_in(user):
-            raise AuthenticationError(INVALID_CREDENTIALS)
+            raise AuthenticationError(INVALID_CREDENTIALS, "invalid_credentials")
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
         return start_session(user)

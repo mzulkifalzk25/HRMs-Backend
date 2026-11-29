@@ -15,5 +15,5 @@ def get_refresh_cookie_or_response(request: Request) -> str | Response:
     """The raw refresh token, or a ready 401 response when the cookie is missing."""
     raw = get_refresh_cookie(request)
     if raw is None:
-        return error_response(SESSION_EXPIRED, status.HTTP_401_UNAUTHORIZED)
+        return error_response(SESSION_EXPIRED, status.HTTP_401_UNAUTHORIZED, "session_expired")
     return raw

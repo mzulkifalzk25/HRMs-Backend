@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from accounts.models import InvitationToken, PasswordResetToken, hash_token
+from shared.exceptions import DomainError
 
 TokenModel = type[InvitationToken] | type[PasswordResetToken]
 Token = InvitationToken | PasswordResetToken
@@ -33,8 +34,9 @@ def token_status(token: Token | None, now: datetime) -> str:
 
 
 def require_usable_token(token: Token | None, now: datetime) -> Token:
-    """Guard: returns the token, or raises ValueError with a user-safe message."""
+    """Guard: returns the token, or raises DomainError `token_invalid|expired|used`."""
     status = token_status(token, now)
     if status == "valid" and token is not None:
         return token
-    raise ValueError({"invalid": INVALID_LINK, "expired": EXPIRED_LINK, "used": USED_LINK}[status])
+    message = {"invalid": INVALID_LINK, "expired": EXPIRED_LINK, "used": USED_LINK}[status]
+    raise DomainError(message, f"token_{status}")

@@ -38,7 +38,7 @@ def test_every_role_can_sign_in_read_me_and_change_password(role):
 def test_signed_in_endpoints_deny_anonymous(method, url):
     response = getattr(APIClient(), method)(url)
     assert response.status_code == 401
-    assert set(response.json()) == {"message"}
+    assert set(response.json()) == {"message", "code"}
 
 
 @pytest.mark.parametrize(("method", "url"), SIGNED_IN)
@@ -50,7 +50,7 @@ def test_signed_in_endpoints_deny_accounts_without_a_role(method, url):
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
     response = getattr(client, method)(url)
     assert response.status_code == 403
-    assert set(response.json()) == {"message"}
+    assert set(response.json()) == {"message", "code"}
 
 
 @pytest.mark.parametrize(("method", "url"), SIGNED_IN)

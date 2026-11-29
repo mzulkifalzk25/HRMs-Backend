@@ -29,10 +29,10 @@ def rotate_session(raw_refresh: str) -> Session:
     try:
         old = RefreshToken(raw_refresh)  # verifies signature, expiry and blacklist
     except TokenError as exc:
-        raise AuthenticationError(SESSION_EXPIRED) from exc
+        raise AuthenticationError(SESSION_EXPIRED, "session_expired") from exc
     user = find_user_by_id(old.get("user_id"))
     if not can_sign_in(user):
-        raise AuthenticationError(SESSION_EXPIRED)
+        raise AuthenticationError(SESSION_EXPIRED, "session_expired")
     old.blacklist()
     assert user is not None  # narrowed by can_sign_in
     return start_session(user)

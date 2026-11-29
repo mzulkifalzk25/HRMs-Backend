@@ -16,6 +16,7 @@ from accounts.use_cases.users.deactivate import DeactivateOrgUserUseCase
 from accounts.use_cases.users.list import ListOrgUsersUseCase
 from accounts.use_cases.users.resend_invitation import ResendInvitationUseCase
 from accounts.use_cases.users.update import UpdateOrgUserUseCase
+from departments.tests.helpers import DepartmentFactory
 from shared.exceptions import ConflictError, DomainError
 
 pytestmark = pytest.mark.django_db
@@ -35,6 +36,7 @@ def hr_client():
     hr = UserFactory(role="hr_admin")
     sign_in(client, hr)
     client.hr = hr
+    client.department = DepartmentFactory(organization=hr.organization, name="Backend")
     return client
 
 
@@ -50,6 +52,7 @@ class TestCreateFlow:
                     "first_name": "New",
                     "last_name": "Hire",
                     "role": "employee",
+                    "department_id": str(hr_client.department.id),
                 },
             )
         assert response.status_code == 201
@@ -57,6 +60,7 @@ class TestCreateFlow:
         assert body["message"] == "User created. An invitation email was sent."
         assert body["data"]["status"] == "invited"
         assert body["data"]["email"] == "new.hire@formbaxhr.test"
+        assert body["data"]["department_id"] == str(hr_client.department.id)
         assert len(mailoutbox) == 1 and mailoutbox[0].to == ["new.hire@formbaxhr.test"]
         token = invitation_token(mailoutbox[0])
 
@@ -71,6 +75,7 @@ class TestCreateFlow:
         assert login.status_code == 200
         user = login.json()["data"]["user"]
         assert user["role"] == "employee"
+        assert user["department"] == hr_client.department.name
         detail = hr_client.get(f"{USERS}/{user['id']}/").json()["data"]
         assert detail["status"] == "active"
 
@@ -78,7 +83,13 @@ class TestCreateFlow:
         other = UserFactory()  # another organization: emails are global
         response = hr_client.post(
             f"{USERS}/",
-            {"email": other.email, "first_name": "A", "last_name": "B", "role": "employee"},
+            {
+                "email": other.email,
+                "first_name": "A",
+                "last_name": "B",
+                "role": "employee",
+                "department_id": str(hr_client.department.id),
+            },
         )
         assert response.status_code == 400
         assert response.json() == {
@@ -160,9 +171,16 @@ class TestManage:
 class TestUseCases:
     def test_use_cases_work_inside_the_actor_organization(self):
         hr = UserFactory(role="hr_admin")
+        department = DepartmentFactory(organization=hr.organization)
         user = CreateOrgUserUseCase().execute(
-            hr, email="p@formbaxhr.test", first_name="P", last_name="Q", role="manager"
+            hr,
+            email="p@formbaxhr.test",
+            first_name="P",
+            last_name="Q",
+            role="manager",
+            department_id=department.id,
         )
+        assert user.department == department
         assert user.organization == hr.organization
         assert list(ListOrgUsersUseCase().execute(hr).order_by("email")) == sorted(
             [hr, user], key=lambda u: u.email
@@ -190,6 +208,7 @@ class TestSerializers:
             "first_name",
             "last_name",
             "role",
+            "department_id",
             "status",
             "last_login",
             "created_at",
@@ -197,8 +216,41 @@ class TestSerializers:
         assert data["status"] == "invited"
 
     def test_write_validation(self):
-        ok = {"email": "a@formbaxhr.test", "first_name": "A", "last_name": "B", "role": "employee"}
+        ok = {
+            "email": "a@formbaxhr.test",
+            "first_name": "A",
+            "last_name": "B",
+            "role": "employee",
+            "department_id": "d0000000-0000-4000-8000-000000000001",
+        }
         assert OrgUserCreateWriteSerializer(data=ok).is_valid()
         assert not OrgUserCreateWriteSerializer(data={**ok, "role": "ceo"}).is_valid()
+        without_department = {k: v for k, v in ok.items() if k != "department_id"}
+        assert not OrgUserCreateWriteSerializer(data=without_department).is_valid()
         assert not OrgUserUpdateWriteSerializer(data={}).is_valid()
         assert OrgUserUpdateWriteSerializer(data={"role": "manager"}).is_valid()
+
+
+class TestDepartments:
+    def test_department_must_be_active_and_in_the_same_organization(self, hr_client):
+        payload = {
+            "email": "d@formbaxhr.test",
+            "first_name": "D",
+            "last_name": "E",
+            "role": "employee",
+        }
+        foreign = DepartmentFactory()  # another organization
+        inactive = DepartmentFactory(organization=hr_client.hr.organization, status="inactive")
+        for department in (foreign, inactive):
+            response = hr_client.post(f"{USERS}/", {**payload, "department_id": str(department.id)})
+            assert response.status_code == 400
+            assert response.json()["code"] == "department_invalid"
+
+    def test_move_a_user_to_another_department(self, hr_client):
+        user = UserFactory(organization=hr_client.hr.organization)
+        target = DepartmentFactory(organization=hr_client.hr.organization, name="Office Staff")
+        response = hr_client.patch(f"{USERS}/{user.id}/", {"department_id": str(target.id)})
+        assert response.status_code == 200
+        assert response.json()["data"]["department_id"] == str(target.id)
+        filtered = hr_client.get(f"{USERS}/", {"department": str(target.id)}).json()["data"]
+        assert [u["id"] for u in filtered["results"]] == [str(user.id)]

@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.tests.helpers import PASSWORD, ROLES, UserFactory, sign_in
+from departments.tests.helpers import DepartmentFactory
 
 pytestmark = pytest.mark.django_db
 AUTH = "/api/v1/auth"
@@ -109,8 +110,15 @@ def test_hr_is_allowed(method, url):
     hr = UserFactory(role="hr_admin")
     target = UserFactory(organization=hr.organization, is_active=False)
     sign_in(client, hr)
+    department = DepartmentFactory(organization=hr.organization)
     payload = (
-        {"email": "n@formbaxhr.test", "first_name": "N", "last_name": "P", "role": "employee"}
+        {
+            "email": "n@formbaxhr.test",
+            "first_name": "N",
+            "last_name": "P",
+            "role": "employee",
+            "department_id": str(department.id),
+        }
         if url == "/api/v1/users/" and method == "post"
         else {"first_name": "Zed"}
     )

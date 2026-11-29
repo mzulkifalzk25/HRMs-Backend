@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from accounts.domain.rules import ALL_ROLES
 from accounts.models import InvitationToken, PasswordResetToken, User, hash_token
+from organizations.tests.helpers import OrganizationFactory
 
 PASSWORD = "Correct-Horse-42"
 
@@ -16,6 +17,7 @@ class UserFactory(factory.django.DjangoModelFactory):
         model = User
         skip_postgeneration_save = True
 
+    organization = factory.SubFactory(OrganizationFactory)
     email = factory.Sequence(lambda n: f"person{n}@formbaxhr.test")
     first_name = "Test"
     last_name = factory.Sequence(lambda n: f"Person{n}")

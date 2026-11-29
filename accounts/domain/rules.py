@@ -12,16 +12,36 @@ MANAGER_ROLES: tuple[str, ...] = (
 )
 
 INVALID_CREDENTIALS = "Email or password is incorrect."
+ORGANIZATION_SUSPENDED = "Your organization's access is suspended. Contact your administrator."
 SESSION_EXPIRED = "Your session has expired. Please sign in again."
 WRONG_CURRENT_PASSWORD = "Your current password is incorrect."
 # Frontend checks the same limits (D-081, Q-AUTH-01 open); Django validators run too.
 PASSWORD_MAX_LENGTH = 128
 
 
-def can_sign_in(user: User | None) -> bool:
-    """Only active, non-deleted accounts with an application role use the API.
+def organization_suspended(user: User | None) -> bool:
+    return bool(user and user.organization is not None and not user.organization.is_active)
 
-    Invited (not yet activated) and deactivated accounts, and the technical superuser
-    (no role, D-041), are refused with the same message as a wrong password (D-082).
+
+def can_sign_in(user: User | None) -> bool:
+    """Only active, non-deleted accounts with a role, in an active organization, use the API.
+
+    Invited (not yet activated) and deactivated accounts, and the platform superuser
+    (no role, no organization, D-041), are refused like a wrong password (D-082). Accounts of a
+    suspended organization are refused too; existing tokens stop working.
     """
-    return bool(user and user.is_active and not user.is_deleted and user.role in ALL_ROLES)
+    return bool(
+        user
+        and user.is_active
+        and not user.is_deleted
+        and user.role in ALL_ROLES
+        and user.organization is not None
+        and user.organization.is_active
+    )
+
+
+def user_status(user: User) -> str:
+    """`invited` (never activated), `active`, or `inactive` (deactivated by HR)."""
+    if user.deactivated_at is not None:
+        return "inactive"
+    return "active" if user.is_active else "invited"

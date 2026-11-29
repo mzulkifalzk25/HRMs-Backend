@@ -10,10 +10,13 @@ from accounts.queries import (
     find_token,
     find_user_by_email,
     find_user_by_id,
+    get_org_user,
+    org_users,
     require_usable_token,
     token_status,
 )
 from accounts.tests.helpers import UserFactory, make_reset_token
+from shared.exceptions import DomainError, NotFoundError
 
 pytestmark = pytest.mark.django_db
 
@@ -53,12 +56,24 @@ def test_token_status_and_guard():
     assert token_status(find_token(PasswordResetToken, "used"), now) == "used"
     assert token_status(find_token(PasswordResetToken, "nope"), now) == "invalid"
     assert require_usable_token(valid, now) == valid
-    for token, text in [(expired, "expired"), (used, "already been used"), (None, "not valid")]:
-        with pytest.raises(ValueError, match=text):
+    cases = [(expired, "token_expired"), (used, "token_used"), (None, "token_invalid")]
+    for token, code in cases:
+        with pytest.raises(DomainError) as error:
             require_usable_token(token, now)
+        assert error.value.code == code
 
 
 def test_tokens_of_deleted_users_are_not_found():
     user = UserFactory(is_deleted=True)
     make_reset_token(user, "secret")
     assert find_token(PasswordResetToken, "secret") is None
+
+
+def test_org_users_and_get_org_user_never_cross_organizations():
+    mine = UserFactory()
+    theirs = UserFactory()
+    assert list(org_users(mine.organization)) == [mine]
+    assert get_org_user(mine.organization, mine.id) == mine
+    with pytest.raises(NotFoundError):
+        get_org_user(mine.organization, theirs.id)
+    assert list(org_users(None)) == []

@@ -16,8 +16,9 @@ NEW_PASSWORD = "A-brand-new-passphrase"
 
 
 def message_only(response):
+    """Error bodies: one message string plus a stable code."""
     body = response.json()
-    assert set(body) == {"message"} and isinstance(body["message"], str)
+    assert set(body) == {"message", "code"} and isinstance(body["message"], str)
     return body["message"]
 
 

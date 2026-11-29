@@ -12,16 +12,26 @@ python3 -m venv .venv
 cp .env.example .env              # local values; never commit .env
 docker compose up -d db           # PostgreSQL 17 on localhost:5433
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py createsuperuser   # technical admin (Django admin only)
+.venv/bin/python manage.py createsuperuser   # platform superuser (Django admin only)
 .venv/bin/python manage.py runserver
 ```
 
 API under `http://localhost:8000/api/v1/`; OpenAPI at `/api/schema/` and Swagger UI at `/api/docs/` (DEBUG only).
 
+### Resetting the local database
+
+There is no shared or production database yet. When migrations are regenerated (as in the
+organizations change), recreate the local one:
+
+```bash
+docker compose down -v && docker compose up -d --wait db
+.venv/bin/python manage.py migrate
+```
+
 ## Checks
 
 ```bash
-.venv/bin/pytest --cov=accounts --cov=shared --cov=config        # needs the Docker database
+.venv/bin/pytest --cov=accounts --cov=organizations --cov=shared --cov=config        # needs the Docker database
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations --check --dry-run
@@ -41,12 +51,33 @@ models.py, admin.py, urls.py, migrations/, documentation/, tests/
 ```
 
 `shared/` is a plain Python package (not a Django app) with only generic code: the abstract base
-model (UUID id, timestamps), the response helpers (`{"message", "data"}` / `{"message"}`),
-pagination, the exception handler and the use-case exceptions. Roles, role permissions and token
+model (UUID id, timestamps), the response helpers (`{"message", "data"}` / `{"message", "code"}`),
+pagination, the exception handler, the use-case exceptions and the tenancy helper. Roles, role permissions and token
 helpers live in `accounts`; the health check lives in `config/views.py`.
+
+## Multi-tenancy
+
+Shared database and schema. Every account belongs to an **organization** (tenant) except the
+platform superuser, who works only in Django admin and creates organizations together with their
+first HR Administrator (see `organizations/documentation/organizations_api.md`). Every query is
+scoped with `shared.tenancy` (`for_org(organization)` from `request.user`); other organizations'
+objects answer 404.
+
+## Roles
+
+| Organization role (brief) | Role value | Why |
+|---|---|---|
+| HR (organization admin) | `hr_admin` | Manages people and settings of the organization |
+| Project Manager | `senior_pm`, `associate_pm` | The contract routes leave differently for the two levels (D-066, D-089) |
+| Team Lead | `team_lead` | |
+| Employee | `employee` | |
+| (line manager) | `manager` | Kept: the contract makes the Manager the final leave approver (D-065) |
+
+CEO and management are normal users (usually `manager` or `employee`) in the Management department.
 
 ## Modules
 
 | Module | Status | API doc |
 |---|---|---|
-| accounts | login, refresh (rotating httpOnly cookie), logout (blacklist), me, change password, password reset, invitations | `accounts/documentation/accounts_api.md` |
+| accounts | login, refresh (rotating httpOnly cookie), logout (blacklist), me, change password, password reset, invitations, HR user management | `accounts/documentation/accounts_api.md` |
+| organizations | tenant model, onboarding in Django admin, seeding hook | `organizations/documentation/organizations_api.md` |

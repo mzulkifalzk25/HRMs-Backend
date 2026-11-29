@@ -38,19 +38,19 @@ def test_every_role_can_sign_in_read_me_and_change_password(role):
 def test_signed_in_endpoints_deny_anonymous(method, url):
     response = getattr(APIClient(), method)(url)
     assert response.status_code == 401
-    assert set(response.json()) == {"message"}
+    assert set(response.json()) == {"message", "code"}
 
 
 @pytest.mark.parametrize(("method", "url"), SIGNED_IN)
 def test_signed_in_endpoints_deny_accounts_without_a_role(method, url):
-    """The technical superuser (no role) cannot use the application API (D-041)."""
-    admin = UserFactory(role="", is_superuser=True, is_staff=True)
+    """The platform superuser (no role, no organization) cannot use tenant APIs (D-041)."""
+    admin = UserFactory(role="", is_superuser=True, is_staff=True, organization=None)
     client = APIClient()
     access = RefreshToken.for_user(admin).access_token
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
     response = getattr(client, method)(url)
-    assert response.status_code == 403
-    assert set(response.json()) == {"message"}
+    assert response.status_code == 401
+    assert set(response.json()) == {"message", "code"}
 
 
 @pytest.mark.parametrize(("method", "url"), SIGNED_IN)
@@ -68,6 +68,51 @@ def test_public_endpoints_never_answer_403(method, url):
 
 
 def test_superuser_cannot_sign_in_through_the_api():
-    admin = UserFactory(role="", is_superuser=True, is_staff=True)
+    admin = UserFactory(role="", is_superuser=True, is_staff=True, organization=None)
     response = APIClient().post(f"{AUTH}/login/", {"email": admin.email, "password": PASSWORD})
     assert response.status_code == 401
+
+
+USER_ENDPOINTS = [
+    ("get", "/api/v1/users/"),
+    ("post", "/api/v1/users/"),
+    ("get", "/api/v1/users/{id}/"),
+    ("patch", "/api/v1/users/{id}/"),
+    ("post", "/api/v1/users/{id}/deactivate/"),
+    ("post", "/api/v1/users/{id}/resend-invitation/"),
+]
+NON_HR_ROLES = [role for role in ROLES if role != "hr_admin"]
+
+
+@pytest.mark.parametrize("role", NON_HR_ROLES)
+@pytest.mark.parametrize(("method", "url"), USER_ENDPOINTS)
+def test_only_hr_manages_users(role, method, url):
+    client = APIClient()
+    actor = UserFactory(role=role)
+    target = UserFactory(organization=actor.organization, is_active=False)
+    sign_in(client, actor)
+    response = getattr(client, method)(url.format(id=target.id), {})
+    assert response.status_code == 403
+    assert response.json()["code"] == "permission_denied"
+
+
+@pytest.mark.parametrize(("method", "url"), USER_ENDPOINTS)
+def test_user_endpoints_deny_anonymous(method, url):
+    target = UserFactory()
+    response = getattr(APIClient(), method)(url.format(id=target.id), {})
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(("method", "url"), USER_ENDPOINTS)
+def test_hr_is_allowed(method, url):
+    client = APIClient()
+    hr = UserFactory(role="hr_admin")
+    target = UserFactory(organization=hr.organization, is_active=False)
+    sign_in(client, hr)
+    payload = (
+        {"email": "n@formbaxhr.test", "first_name": "N", "last_name": "P", "role": "employee"}
+        if url == "/api/v1/users/" and method == "post"
+        else {"first_name": "Zed"}
+    )
+    response = getattr(client, method)(url.format(id=target.id), payload)
+    assert response.status_code in {200, 201}

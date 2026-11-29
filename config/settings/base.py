@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     # Project
     "apps.core",
+    "apps.accounts",
 ]
 
 MIDDLEWARE = [
@@ -65,6 +66,8 @@ DATABASES = {
         "PORT": env("POSTGRES_PORT", "5433"),
     }
 }
+
+AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

@@ -10,11 +10,13 @@ from accounts.queries import (
     find_token,
     find_user_by_email,
     find_user_by_id,
+    get_org_user,
+    org_users,
     require_usable_token,
     token_status,
 )
 from accounts.tests.helpers import UserFactory, make_reset_token
-from shared.exceptions import DomainError
+from shared.exceptions import DomainError, NotFoundError
 
 pytestmark = pytest.mark.django_db
 
@@ -65,3 +67,13 @@ def test_tokens_of_deleted_users_are_not_found():
     user = UserFactory(is_deleted=True)
     make_reset_token(user, "secret")
     assert find_token(PasswordResetToken, "secret") is None
+
+
+def test_org_users_and_get_org_user_never_cross_organizations():
+    mine = UserFactory()
+    theirs = UserFactory()
+    assert list(org_users(mine.organization)) == [mine]
+    assert get_org_user(mine.organization, mine.id) == mine
+    with pytest.raises(NotFoundError):
+        get_org_user(mine.organization, theirs.id)
+    assert list(org_users(None)) == []

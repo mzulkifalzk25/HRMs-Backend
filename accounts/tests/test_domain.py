@@ -1,9 +1,10 @@
 from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
-from accounts.domain.rules import can_sign_in
+from accounts.domain.rules import can_sign_in, user_status
 from accounts.domain.services.invitations import invite_user
 from accounts.domain.services.passwords import check_new_password, set_new_password
 from accounts.domain.services.sessions import (
@@ -13,8 +14,10 @@ from accounts.domain.services.sessions import (
     start_session,
 )
 from accounts.domain.services.tokens import issue_token
+from accounts.domain.services.users import create_org_user, deactivate_user, update_org_user
 from accounts.models import InvitationToken, PasswordResetToken, hash_token
-from accounts.tests.helpers import UserFactory
+from accounts.tests.helpers import PASSWORD, UserFactory
+from organizations.tests.helpers import OrganizationFactory
 from shared.exceptions import AuthenticationError, DomainError
 
 pytestmark = pytest.mark.django_db
@@ -92,9 +95,69 @@ def test_end_session_and_end_all_sessions():
         rotate_session(two.refresh)
 
 
-def test_invite_user_emails_a_link(mailoutbox):
+def test_invite_user_emails_the_login_email_and_a_link_on_commit(
+    mailoutbox, django_capture_on_commit_callbacks
+):
     user = UserFactory(is_active=False)
-    raw = invite_user(user)
+    with django_capture_on_commit_callbacks(execute=True):
+        raw = invite_user(user)
+        assert mailoutbox == []  # nothing is sent before the transaction commits
     assert InvitationToken.objects.filter(user=user, token_hash=hash_token(raw)).exists()
     assert len(mailoutbox) == 1
-    assert f"/invite?token={raw}" in mailoutbox[0].body
+    body = mailoutbox[0].body
+    assert f"/invite?token={raw}" in body
+    assert f"Your login email: {user.email}" in body
+    assert user.organization.name in body
+    assert PASSWORD not in body
+
+
+def test_user_status():
+    assert user_status(UserFactory.build(is_active=True)) == "active"
+    assert user_status(UserFactory.build(is_active=False)) == "invited"
+    assert (
+        user_status(UserFactory.build(is_active=False, deactivated_at=timezone.now())) == "inactive"
+    )
+
+
+def test_create_org_user_invites_and_refuses_taken_emails(django_capture_on_commit_callbacks):
+    organization = OrganizationFactory()
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        user = create_org_user(
+            organization,
+            email="New.Hire@formbaxhr.test",
+            first_name="New",
+            last_name="Hire",
+            role="employee",
+        )
+    assert len(callbacks) == 1  # the invitation email
+    assert user.organization == organization and user.email == "new.hire@formbaxhr.test"
+    assert user_status(user) == "invited" and not user.has_usable_password()
+    with pytest.raises(DomainError) as error:
+        create_org_user(
+            OrganizationFactory(),
+            email="new.hire@formbaxhr.test",
+            first_name="X",
+            last_name="Y",
+            role="employee",
+        )
+    assert error.value.code == "email_taken"
+
+
+def test_deactivate_user_ends_sessions_and_retires_invitations():
+    user = UserFactory()
+    session = start_session(user)
+    pending = UserFactory(is_active=False)
+    invite_user(pending)
+    deactivate_user(user)
+    deactivate_user(pending)
+    assert user_status(user) == "inactive" and not user.is_active
+    with pytest.raises(AuthenticationError):
+        rotate_session(session.refresh)
+    assert not InvitationToken.objects.filter(user=pending, used_at__isnull=True).exists()
+
+
+def test_update_org_user():
+    user = UserFactory(role="employee")
+    update_org_user(user, {"role": "team_lead", "first_name": "Zara"})
+    user.refresh_from_db()
+    assert (user.role, user.first_name) == ("team_lead", "Zara")

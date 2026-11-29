@@ -38,3 +38,10 @@ def can_sign_in(user: User | None) -> bool:
         and user.organization is not None
         and user.organization.is_active
     )
+
+
+def user_status(user: User) -> str:
+    """`invited` (never activated), `active`, or `inactive` (deactivated by HR)."""
+    if user.deactivated_at is not None:
+        return "inactive"
+    return "active" if user.is_active else "invited"

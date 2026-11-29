@@ -1,6 +1,9 @@
 """Read-only user lookups. Always through `User.api_objects` (soft-deleted accounts excluded)."""
 
+from django.db.models import QuerySet
+
 from accounts.models import User
+from shared.exceptions import NotFoundError
 
 
 def find_user_by_email(email: str) -> User | None:
@@ -38,3 +41,16 @@ def employee_summary(user: User) -> dict[str, str | None]:
         "designation": getattr(designation, "title", None),
         "department": getattr(department, "name", None),
     }
+
+
+def org_users(organization) -> QuerySet[User]:
+    """Every account of one organization (tenant reads start here)."""
+    return User.api_objects.for_org(organization).select_related("organization")
+
+
+def get_org_user(organization, user_id) -> User:
+    """Guard: a user of this organization, or NotFoundError (other tenants' ids look missing)."""
+    user = org_users(organization).filter(pk=user_id).first()
+    if user is None:
+        raise NotFoundError("The requested user was not found.", "user_not_found")
+    return user

@@ -49,4 +49,4 @@ helpers live in `accounts`; the health check lives in `config/views.py`.
 
 | Module | Status | API doc |
 |---|---|---|
-| accounts | login, refresh (rotating httpOnly cookie), logout (blacklist), me, change password, password reset, invitations | `apps/accounts/documentation/accounts_api.md` |
+| accounts | login, refresh (rotating httpOnly cookie), logout (blacklist), me, change password, password reset, invitations | `accounts/documentation/accounts_api.md` |

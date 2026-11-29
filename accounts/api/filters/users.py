@@ -1,8 +1,7 @@
 import django_filters
 from django.db.models import Q, QuerySet
 
-from accounts.domain.rules import ALL_ROLES
-from accounts.models import User
+from accounts.models import Role, User
 
 STATUSES = ("invited", "active", "inactive")
 
@@ -10,7 +9,7 @@ STATUSES = ("invited", "active", "inactive")
 class OrgUserFilter(django_filters.FilterSet):
     """`?role=`, `?status=`, `?search=` (name or email, case-insensitive)."""
 
-    role = django_filters.ChoiceFilter(choices=[(r, r) for r in ALL_ROLES])
+    role = django_filters.ChoiceFilter(choices=Role.choices)
     status = django_filters.ChoiceFilter(choices=[(s, s) for s in STATUSES], method="by_status")
     search = django_filters.CharFilter(method="by_search")
 

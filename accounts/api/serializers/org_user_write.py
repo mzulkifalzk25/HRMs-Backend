@@ -1,13 +1,13 @@
 from rest_framework import serializers
 
-from accounts.domain.rules import ALL_ROLES
+from accounts.models import Role
 
 
 class OrgUserCreateWriteSerializer(serializers.Serializer):
     email = serializers.EmailField()
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
-    role = serializers.ChoiceField(choices=ALL_ROLES)
+    role = serializers.ChoiceField(choices=Role.choices)
 
 
 class OrgUserUpdateWriteSerializer(serializers.Serializer):
@@ -15,7 +15,7 @@ class OrgUserUpdateWriteSerializer(serializers.Serializer):
 
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False)
-    role = serializers.ChoiceField(choices=ALL_ROLES, required=False)
+    role = serializers.ChoiceField(choices=Role.choices, required=False)
 
     def validate(self, attrs):
         if not attrs:

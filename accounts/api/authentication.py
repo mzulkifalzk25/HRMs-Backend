@@ -1,3 +1,4 @@
+from drf_spectacular.contrib.rest_framework_simplejwt import SimpleJWTScheme
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
@@ -13,3 +14,10 @@ class OrganizationJWTAuthentication(JWTAuthentication):
         if not can_sign_in(user):
             raise AuthenticationFailed(SESSION_EXPIRED)
         return user
+
+
+class OrganizationJWTScheme(SimpleJWTScheme):
+    """OpenAPI: document the custom class as the standard Bearer JWT scheme."""
+
+    target_class = "accounts.api.authentication.OrganizationJWTAuthentication"
+    name = "jwtAuth"

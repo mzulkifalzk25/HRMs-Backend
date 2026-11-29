@@ -1,12 +1,17 @@
 """Issuing and consuming one-time link tokens (invitations, password resets)."""
 
+import secrets
 from datetime import timedelta
 
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import User, hash_token
 from accounts.queries.tokens import Token, TokenModel
-from core.security import hash_token, new_raw_token
+
+
+def new_raw_token() -> str:
+    """A URL-safe random token for one-time links (only its hash is stored)."""
+    return secrets.token_urlsafe(32)
 
 
 def issue_token(model: TokenModel, user: User, lifetime: timedelta) -> str:

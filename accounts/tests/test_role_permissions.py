@@ -2,14 +2,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.api.permissions import (
+from accounts.api.permissions import (
     IsAppUser,
     IsHRAdmin,
     IsHROrManager,
     IsManagerRole,
     IsSystemAdmin,
 )
-from core.roles import ALL_ROLES
+from accounts.domain.rules import ALL_ROLES
 
 
 def request_as(role: str, *, authenticated=True, superuser=False):

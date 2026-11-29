@@ -4,7 +4,7 @@ from django.utils import timezone
 from accounts.domain.rules import INVALID_CREDENTIALS, can_sign_in
 from accounts.domain.services.sessions import Session, start_session
 from accounts.queries import find_user_by_email
-from core.exceptions import AuthenticationError
+from shared.exceptions import AuthenticationError
 
 
 class LoginUseCase:

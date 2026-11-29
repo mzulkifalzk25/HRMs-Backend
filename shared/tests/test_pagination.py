@@ -1,7 +1,7 @@
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 
-from core.api.pagination import StandardPagination
+from shared.pagination import StandardPagination
 
 
 def test_paginated_response_is_wrapped_in_the_convention():

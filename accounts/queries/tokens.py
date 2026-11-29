@@ -2,8 +2,7 @@
 
 from datetime import datetime
 
-from accounts.models import InvitationToken, PasswordResetToken
-from core.security import hash_token
+from accounts.models import InvitationToken, PasswordResetToken, hash_token
 
 TokenModel = type[InvitationToken] | type[PasswordResetToken]
 Token = InvitationToken | PasswordResetToken

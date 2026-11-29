@@ -13,7 +13,7 @@ from accounts.api.serializers.token_write import (
 )
 from accounts.use_cases.invitations.accept import AcceptInvitationUseCase
 from accounts.use_cases.invitations.validate import ValidateInvitationUseCase
-from core.api.responses import USE_CASE_ERRORS, success_response, use_case_error_response
+from shared.responses import USE_CASE_ERRORS, success_response, use_case_error_response
 
 
 class InvitationValidateView(APIView):

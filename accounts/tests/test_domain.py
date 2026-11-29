@@ -13,10 +13,9 @@ from accounts.domain.services.sessions import (
     start_session,
 )
 from accounts.domain.services.tokens import issue_token
-from accounts.models import InvitationToken, PasswordResetToken
+from accounts.models import InvitationToken, PasswordResetToken, hash_token
 from accounts.tests.helpers import UserFactory
-from core.exceptions import AuthenticationError
-from core.security import hash_token
+from shared.exceptions import AuthenticationError
 
 pytestmark = pytest.mark.django_db
 

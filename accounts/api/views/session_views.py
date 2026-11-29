@@ -12,6 +12,7 @@ from accounts.api.helpers.request_resolvers import (
     get_refresh_cookie,
     get_refresh_cookie_or_response,
 )
+from accounts.api.permissions import IsAppUser
 from accounts.api.serializers.login_write import LoginWriteSerializer
 from accounts.api.serializers.session_read import SessionReadSerializer
 from accounts.api.serializers.user_read import UserReadSerializer
@@ -20,8 +21,7 @@ from accounts.use_cases.auth.login import LoginUseCase
 from accounts.use_cases.auth.logout import LogoutUseCase
 from accounts.use_cases.auth.refresh import RefreshSessionUseCase
 from accounts.use_cases.profile.get_current_user import GetCurrentUserUseCase
-from core.api.permissions import IsAppUser
-from core.api.responses import USE_CASE_ERRORS, success_response, use_case_error_response
+from shared.responses import USE_CASE_ERRORS, success_response, use_case_error_response
 
 
 def session_response(session: Session, message: str) -> Response:

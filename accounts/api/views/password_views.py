@@ -8,6 +8,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.api.helpers.cookies import clear_refresh_cookie
+from accounts.api.permissions import IsAppUser
 from accounts.api.serializers.password_change_write import PasswordChangeWriteSerializer
 from accounts.api.serializers.password_reset_write import (
     PasswordResetRequestWriteSerializer,
@@ -23,8 +24,7 @@ from accounts.use_cases.password.change import ChangePasswordUseCase
 from accounts.use_cases.password.confirm_reset import ConfirmPasswordResetUseCase
 from accounts.use_cases.password.request_reset import RequestPasswordResetUseCase
 from accounts.use_cases.password.validate_reset import ValidateResetTokenUseCase
-from core.api.permissions import IsAppUser
-from core.api.responses import USE_CASE_ERRORS, success_response, use_case_error_response
+from shared.responses import USE_CASE_ERRORS, success_response, use_case_error_response
 
 
 class PasswordChangeView(APIView):

@@ -2,7 +2,8 @@
 
 from rest_framework.permissions import BasePermission
 
-from core.roles import ALL_ROLES, MANAGER_ROLES, Role
+from accounts.domain.rules import ALL_ROLES, MANAGER_ROLES
+from accounts.models import Role
 
 
 class HasRole(BasePermission):

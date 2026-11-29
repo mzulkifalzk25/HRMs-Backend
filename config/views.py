@@ -3,7 +3,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from core.api.responses import success_response
+from shared.responses import success_response
 
 
 class HealthView(APIView):

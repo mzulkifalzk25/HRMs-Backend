@@ -9,7 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from accounts.domain.rules import SESSION_EXPIRED, can_sign_in
 from accounts.models import User
 from accounts.queries import find_user_by_id
-from core.exceptions import AuthenticationError
+from shared.exceptions import AuthenticationError
 
 
 @dataclass(frozen=True)

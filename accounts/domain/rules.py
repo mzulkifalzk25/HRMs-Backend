@@ -1,7 +1,15 @@
 """Account policy: constants and predicates (no HTTP, no ORM writes)."""
 
-from accounts.models import User
-from core.roles import ALL_ROLES
+from accounts.models import Role, User
+
+ALL_ROLES: tuple[str, ...] = tuple(Role.values)
+# Roles that see a reporting scope (directory, team views, approvals).
+MANAGER_ROLES: tuple[str, ...] = (
+    Role.MANAGER,
+    Role.SENIOR_PM,
+    Role.ASSOCIATE_PM,
+    Role.TEAM_LEAD,
+)
 
 INVALID_CREDENTIALS = "Email or password is incorrect."
 SESSION_EXPIRED = "Your session has expired. Please sign in again."

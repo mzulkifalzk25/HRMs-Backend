@@ -21,7 +21,7 @@ API under `http://localhost:8000/api/v1/`; OpenAPI at `/api/schema/` and Swagger
 ## Checks
 
 ```bash
-.venv/bin/pytest --cov=accounts --cov=core        # needs the Docker database
+.venv/bin/pytest --cov=accounts --cov=shared --cov=config        # needs the Docker database
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations --check --dry-run
@@ -40,8 +40,10 @@ queries/    read-only ORM access and guards
 models.py, admin.py, urls.py, migrations/, documentation/, tests/
 ```
 
-`apps/core` provides the base model (UUID id, timestamps), roles, the response helpers
-(`{"message", "data"}` / `{"message"}`), pagination, the exception handler and role permissions.
+`shared/` is a plain Python package (not a Django app) with only generic code: the abstract base
+model (UUID id, timestamps), the response helpers (`{"message", "data"}` / `{"message"}`),
+pagination, the exception handler and the use-case exceptions. Roles, role permissions and token
+helpers live in `accounts`; the health check lives in `config/views.py`.
 
 ## Modules
 

@@ -1,6 +1,6 @@
 from accounts.domain.rules import SESSION_EXPIRED, can_sign_in
 from accounts.models import User
-from core.exceptions import AuthenticationError
+from shared.exceptions import AuthenticationError
 
 
 class GetCurrentUserUseCase:

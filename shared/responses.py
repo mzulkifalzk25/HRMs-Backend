@@ -8,7 +8,7 @@ from typing import Any
 from rest_framework import status as http
 from rest_framework.response import Response
 
-from core.exceptions import DomainError
+from shared.exceptions import DomainError
 
 # What a view catches around use_case.execute().
 USE_CASE_ERRORS: tuple[type[Exception], ...] = (DomainError, PermissionError, ValueError)

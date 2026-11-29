@@ -1,9 +1,26 @@
+import hashlib
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 
-from core.models import BaseModel
-from core.roles import Role
+from shared.models import BaseModel
+
+
+class Role(models.TextChoices):
+    """The six application roles (D-040). The Django superuser has none (D-041)."""
+
+    HR_ADMIN = "hr_admin", "HR Administrator"
+    MANAGER = "manager", "Manager"
+    SENIOR_PM = "senior_pm", "Senior Project Manager"
+    ASSOCIATE_PM = "associate_pm", "Associate Project Manager"
+    TEAM_LEAD = "team_lead", "Team Lead"
+    EMPLOYEE = "employee", "Employee"
+
+
+def hash_token(raw: str) -> str:
+    """How one-time link tokens are stored: SHA-256 of the raw value (never the raw value)."""
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 class UserManager(BaseUserManager["User"]):

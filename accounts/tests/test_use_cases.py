@@ -15,7 +15,7 @@ from accounts.use_cases.password.confirm_reset import ConfirmPasswordResetUseCas
 from accounts.use_cases.password.request_reset import RequestPasswordResetUseCase
 from accounts.use_cases.password.validate_reset import ValidateResetTokenUseCase
 from accounts.use_cases.profile.get_current_user import GetCurrentUserUseCase
-from core.exceptions import AuthenticationError
+from shared.exceptions import AuthenticationError
 
 pytestmark = pytest.mark.django_db
 NEW_PASSWORD = "A-brand-new-passphrase"

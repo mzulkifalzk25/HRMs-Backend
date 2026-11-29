@@ -5,9 +5,8 @@ from datetime import timedelta
 import factory
 from django.utils import timezone
 
-from accounts.models import InvitationToken, PasswordResetToken, User
-from core.roles import ALL_ROLES
-from core.security import hash_token
+from accounts.domain.rules import ALL_ROLES
+from accounts.models import InvitationToken, PasswordResetToken, User, hash_token
 
 PASSWORD = "Correct-Horse-42"
 

@@ -1,5 +1,5 @@
-from core.api.responses import error_response, success_response, use_case_error_response
-from core.exceptions import AuthenticationError, ConflictError, NotFoundError
+from shared.exceptions import AuthenticationError, ConflictError, NotFoundError
+from shared.responses import error_response, success_response, use_case_error_response
 
 
 def test_success_and_error_shapes():

@@ -1,7 +1,7 @@
 from rest_framework import exceptions
 from rest_framework.views import APIView
 
-from core.api.exception_handler import api_exception_handler
+from shared.exception_handler import api_exception_handler
 
 
 def handle(exc):

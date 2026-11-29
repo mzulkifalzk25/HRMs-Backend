@@ -4,7 +4,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.domain.rules import SESSION_EXPIRED
-from core.api.responses import error_response
+from shared.responses import error_response
 
 
 def get_refresh_cookie(request: Request) -> str | None:

@@ -1,9 +1,13 @@
 # Accounts API
 
-Base path: `/api/v1/auth/`. Every response follows the project convention:
+Base paths: `/api/v1/auth/` (sessions, passwords, invitations) and `/api/v1/users/` (HR user
+management). Every response follows the project convention:
 
 - Success: `{"message": "...", "data": ...}`
-- Error: `{"message": "..."}` (one string)
+- Error: `{"message": "...", "code": "..."}` (one string plus a stable snake_case code)
+
+Every account except the platform superuser belongs to one organization (tenant). All user
+management is limited to the caller's organization; other organizations' users answer 404.
 
 The refresh token is never in a response body. It is set as an httpOnly cookie named `refresh`,
 path `/api/v1/auth/`, `SameSite=Lax`, `Secure` when `AUTH_COOKIE_SECURE=true` (always in production).
@@ -31,10 +35,10 @@ Clients must send credentials (`credentials: 'include'`) on login, refresh and l
 
 | Method | Path | Auth | Roles | Body | Success | Errors |
 |---|---|---|---|---|---|---|
-| POST | `login/` | none (throttled 5/min) | active accounts with a role | `{email, password}` | 200 `{access, user}` + refresh cookie | 400 validation, 401 "Email or password is incorrect." (also for invited, deactivated and role-less accounts), 429 |
-| POST | `token/refresh/` | refresh cookie | any signed-in role | — | 200 `{access, user}` + new cookie; old refresh token blacklisted | 401 missing/expired/blacklisted cookie or deactivated account (cookie cleared) |
+| POST | `login/` | none (throttled 5/min) | active accounts with a role in an active organization | `{email, password}` | 200 `{access, user}` + refresh cookie | 400 validation, 401 `invalid_credentials` (also invited, deactivated and role-less accounts), 403 `organization_suspended` (only after a correct password), 429 |
+| POST | `token/refresh/` | refresh cookie | any signed-in role | — | 200 `{access, user}` + new cookie; old refresh token blacklisted | 401 `session_expired`: missing/expired/blacklisted cookie, deactivated account or suspended organization (cookie cleared) |
 | POST | `logout/` | refresh cookie (no Bearer needed) | anyone | — | 200 `data: null`, refresh token blacklisted, cookie cleared | none |
-| GET | `me/` | Bearer | all six roles | — | 200 user object | 401 not signed in, 403 account without a role |
+| GET | `me/` | Bearer | all six roles | — | 200 user object | 401 `not_authenticated` (no token, deactivated account, suspended organization, platform superuser) |
 | POST | `password/change/` | Bearer | all six roles | `{current_password, new_password}` | 200 `{access, user}` + new cookie; all other sessions ended | 400 wrong current password, same password, weak password |
 | POST | `password-reset/` | none (throttled 5/min) | anyone | `{email}` | 200 same message whether or not the account exists | 400 invalid email, 429 |
 | POST | `password-reset/validate/` | none | anyone | `{token}` | 200 `{status, email}`; status ∈ valid, invalid, expired, used; email only when valid | 400 missing token |
@@ -46,8 +50,41 @@ Clients must send credentials (`credentials: 'include'`) on login, refresh and l
 
 - Email is the username, stored lowercase. Lookups go through `User.api_objects` (soft-deleted accounts excluded).
 - New accounts are inactive with an unusable password; the invitation link sets the password and activates the account.
-- The technical superuser has no role and uses Django admin only; the API refuses it (D-041).
+- The platform superuser has no role and no organization; it uses Django admin only and every tenant API refuses its tokens (D-041).
+- Suspending an organization (Django admin) refuses login and makes existing access and refresh tokens fail.
 - Passwords: Django validators (min 8, not common, not only digits, not similar to the user), max 128 characters.
 - Reset links live 1 hour; invitation links 72 hours (provisional, Q-AUTH-02). Issuing a new link retires older unused ones. Only SHA-256 hashes of link tokens are stored.
 - Access tokens live 10 minutes; refresh tokens 7 days, rotated on every refresh, old ones blacklisted.
-- Other modules invite people through `accounts.domain.services.invitations.invite_user(user)`.
+- Other modules create people through `accounts.domain.services.users.create_org_user(...)` and invite them through `accounts.domain.services.invitations.invite_user(user)`.
+
+## User management (HR only, own organization)
+
+| Method | Path | Body / query | Success | Errors |
+|---|---|---|---|---|
+| GET | `users/` | `?page`, `?page_size` (max 100), `?role`, `?status` (`invited`, `active`, `inactive`), `?search` (name or email) | 200 page of users | 400 `validation_error` (bad filter) |
+| POST | `users/` | `{email, first_name, last_name, role}` | 201 user (`status: invited`); invitation emailed on commit | 400 `email_taken`, `validation_error` |
+| GET | `users/{id}/` | — | 200 user | 404 `user_not_found` |
+| PATCH | `users/{id}/` | any of `{first_name, last_name, role}` | 200 user | 400 `cannot_change_own_role`, `validation_error`; 404 |
+| POST | `users/{id}/deactivate/` | — | 200 user (`status: inactive`); sessions ended, pending link retired | 400 `cannot_deactivate_self`; 409 `already_inactive`; 404 |
+| POST | `users/{id}/resend-invitation/` | — | 200 user; new 72 h link, older links stop working | 409 `not_invited`; 404 |
+
+User object: `{id, email, first_name, last_name, role, status, last_login, created_at}`.
+Other roles get 403 `permission_denied`; anonymous 401. Users are never deleted (`DELETE` → 405).
+
+## Error codes
+
+| Code | Status | When |
+|---|---|---|
+| `validation_error` | 400 | Body or query failed validation (message: `"<field>: <reason>"`) |
+| `not_authenticated` | 401 | Missing/invalid access token, or the account/organization can no longer sign in |
+| `invalid_credentials` | 401 | Login failed (same for every reason) |
+| `session_expired` | 401 | Refresh cookie missing, expired, rotated away or blacklisted |
+| `organization_suspended` | 403 | Correct password, organization suspended |
+| `permission_denied` | 403 | Role not allowed |
+| `throttled` | 429 | Too many login / reset attempts |
+| `wrong_current_password`, `password_unchanged`, `password_invalid` | 400 | Password change / reset / invitation |
+| `token_invalid`, `token_expired`, `token_used` | 400 | Reset or invitation link |
+| `email_taken` | 400 | Email already belongs to an account (emails are global) |
+| `user_not_found` | 404 | Unknown id or another organization's user |
+| `cannot_change_own_role`, `cannot_deactivate_self` | 400 | HR acting on their own account |
+| `already_inactive`, `not_invited` | 409 | State conflicts |

@@ -7,7 +7,7 @@ from config.views import HealthView
 
 api_v1 = [
     path("health/", HealthView.as_view(), name="health"),
-    path("auth/", include("accounts.urls")),
+    path("", include("accounts.urls")),
 ]
 
 urlpatterns = [

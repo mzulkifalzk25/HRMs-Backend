@@ -66,6 +66,15 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
         blank=True,
         related_name="users",
     )
+    # Each person belongs to one department of their organization (none for the superuser;
+    # the first HR user may get one later).
+    department = models.ForeignKey(
+        "departments.Department",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="users",
+    )
     # Globally unique: people sign in by email without choosing an organization.
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=150)

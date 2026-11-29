@@ -6,16 +6,17 @@ from accounts.models import InvitationToken, PasswordResetToken, User
 
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
-    """Technical admins create HR Administrator accounts here (D-042)."""
+    """Platform view of all accounts. Organizations and their first HR user are created through
+    the organization onboarding form; HR invites everyone else through the API."""
 
     ordering = ("email",)
-    list_display = ("email", "first_name", "last_name", "role", "is_active", "is_deleted")
-    list_filter = ("role", "is_active", "is_deleted", "is_staff")
+    list_display = ("email", "organization", "role", "is_active", "is_deleted")
+    list_filter = ("organization", "role", "is_active", "is_deleted", "is_staff")
     search_fields = ("email", "first_name", "last_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Person", {"fields": ("first_name", "last_name", "role")}),
-        ("Status", {"fields": ("is_active", "is_deleted", "deleted_at")}),
+        ("Person", {"fields": ("organization", "first_name", "last_name", "role")}),
+        ("Status", {"fields": ("is_active", "deactivated_at", "is_deleted", "deleted_at")}),
         ("Admin access", {"fields": ("is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login",)}),
     )
@@ -24,7 +25,15 @@ class UserAdmin(DjangoUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "first_name", "last_name", "role", "password1", "password2"),
+                "fields": (
+                    "organization",
+                    "email",
+                    "first_name",
+                    "last_name",
+                    "role",
+                    "password1",
+                    "password2",
+                ),
             },
         ),
     )

@@ -29,7 +29,7 @@ Clients must send credentials (`credentials: 'include'`) on login, refresh and l
 ```
 
 `role` ∈ `hr_admin`, `manager`, `senior_pm`, `associate_pm`, `team_lead`, `employee`.
-`employee_code`, `designation` and `department` come from the employee record (employees module); null until it exists.
+`department` is the name of the user's department (null if none). `employee_code` and `designation` come from the employee record (employees module); null until it exists.
 
 ## Endpoints
 
@@ -61,14 +61,14 @@ Clients must send credentials (`credentials: 'include'`) on login, refresh and l
 
 | Method | Path | Body / query | Success | Errors |
 |---|---|---|---|---|
-| GET | `users/` | `?page`, `?page_size` (max 100), `?role`, `?status` (`invited`, `active`, `inactive`), `?search` (name or email) | 200 page of users | 400 `validation_error` (bad filter) |
-| POST | `users/` | `{email, first_name, last_name, role}` | 201 user (`status: invited`); invitation emailed on commit | 400 `email_taken`, `validation_error` |
+| GET | `users/` | `?page`, `?page_size` (max 100), `?role`, `?status` (`invited`, `active`, `inactive`), `?department` (id), `?search` (name or email) | 200 page of users | 400 `validation_error` (bad filter) |
+| POST | `users/` | `{email, first_name, last_name, role, department_id}` | 201 user (`status: invited`); invitation emailed on commit | 400 `email_taken`, `department_invalid`, `validation_error` |
 | GET | `users/{id}/` | — | 200 user | 404 `user_not_found` |
-| PATCH | `users/{id}/` | any of `{first_name, last_name, role}` | 200 user | 400 `cannot_change_own_role`, `validation_error`; 404 |
+| PATCH | `users/{id}/` | any of `{first_name, last_name, role, department_id}` | 200 user | 400 `cannot_change_own_role`, `department_invalid`, `validation_error`; 404 |
 | POST | `users/{id}/deactivate/` | — | 200 user (`status: inactive`); sessions ended, pending link retired | 400 `cannot_deactivate_self`; 409 `already_inactive`; 404 |
 | POST | `users/{id}/resend-invitation/` | — | 200 user; new 72 h link, older links stop working | 409 `not_invited`; 404 |
 
-User object: `{id, email, first_name, last_name, role, status, last_login, created_at}`.
+User object: `{id, email, first_name, last_name, role, department_id, status, last_login, created_at}`. Each person belongs to one active department of the organization (the first HR user created at onboarding has none until HR sets it).
 Other roles get 403 `permission_denied`; anonymous 401. Users are never deleted (`DELETE` → 405).
 
 ## Error codes

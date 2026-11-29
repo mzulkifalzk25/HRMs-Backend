@@ -21,7 +21,7 @@ API under `http://localhost:8000/api/v1/`; OpenAPI at `/api/schema/` and Swagger
 ## Checks
 
 ```bash
-.venv/bin/pytest --cov=apps        # needs the Docker database
+.venv/bin/pytest --cov=accounts --cov=core        # needs the Docker database
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations --check --dry-run
@@ -29,7 +29,7 @@ API under `http://localhost:8000/api/v1/`; OpenAPI at `/api/schema/` and Swagger
 
 ## Architecture
 
-`config/` holds settings (`base`, `dev`, `prod`) and URLs. Each app in `apps/` is layered, with
+`config/` holds settings (`base`, `dev`, `prod`) and URLs. Each app sits at the repo root and is layered, with
 dependencies flowing downward only:
 
 ```

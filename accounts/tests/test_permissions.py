@@ -44,7 +44,7 @@ def test_signed_in_endpoints_deny_anonymous(method, url):
 @pytest.mark.parametrize(("method", "url"), SIGNED_IN)
 def test_signed_in_endpoints_deny_accounts_without_a_role(method, url):
     """The technical superuser (no role) cannot use the application API (D-041)."""
-    admin = UserFactory(role="", is_superuser=True, is_staff=True)
+    admin = UserFactory(role="", is_superuser=True, is_staff=True, organization=None)
     client = APIClient()
     access = RefreshToken.for_user(admin).access_token
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
@@ -68,6 +68,6 @@ def test_public_endpoints_never_answer_403(method, url):
 
 
 def test_superuser_cannot_sign_in_through_the_api():
-    admin = UserFactory(role="", is_superuser=True, is_staff=True)
+    admin = UserFactory(role="", is_superuser=True, is_staff=True, organization=None)
     response = APIClient().post(f"{AUTH}/login/", {"email": admin.email, "password": PASSWORD})
     assert response.status_code == 401

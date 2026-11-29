@@ -5,6 +5,7 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 
 from shared.models import BaseModel
+from shared.tenancy import TenantQuerySet
 
 
 class Role(models.TextChoices):
@@ -44,11 +45,12 @@ class UserManager(BaseUserManager["User"]):
         return self.create_user(email, password, **extra)
 
 
-class ApiUserManager(models.Manager["User"]):
+class ApiUserManager(models.Manager.from_queryset(TenantQuerySet)):
     """Accounts visible to the API: everything not soft-deleted.
 
     Invited and deactivated accounts stay visible here (invitations and email uniqueness need
-    them); whether an account may sign in is a domain rule (`rules.can_sign_in`).
+    them); whether an account may sign in is a domain rule (`rules.can_sign_in`). Tenant reads
+    use `User.api_objects.for_org(organization)`.
     """
 
     def get_queryset(self):
@@ -56,6 +58,15 @@ class ApiUserManager(models.Manager["User"]):
 
 
 class User(BaseModel, AbstractBaseUser, PermissionsMixin):
+    # Only the platform superuser has no organization (enforced by a database constraint).
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="users",
+    )
+    # Globally unique: people sign in by email without choosing an organization.
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
@@ -65,6 +76,8 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # Set when HR deactivates the account; distinguishes "inactive" from "invited".
+    deactivated_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
     api_objects = ApiUserManager()
@@ -75,6 +88,12 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         ordering = ["last_name", "first_name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(organization__isnull=False) | models.Q(is_superuser=True),
+                name="user_has_organization_unless_superuser",
+            )
+        ]
 
     def __str__(self) -> str:
         return self.email

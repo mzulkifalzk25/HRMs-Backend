@@ -1,7 +1,7 @@
 """Employee records: create (with account and invitation), edit, deactivate, activate.
 
 Account fields (names, email, role, department, status) go through the accounts domain; the
-employee fields (code, phone, designation, joining date, managers) live here.
+employee fields (code, phone, designation, joining date, managers, teams, projects) live here.
 """
 
 from django.db import transaction
@@ -60,7 +60,14 @@ def check_managers(employee_id: str | None, managers: list[Employee]) -> None:
 
 
 @transaction.atomic
-def create_employee(organization: Organization, *, managers: list[Employee], **fields) -> Employee:
+def create_employee(
+    organization: Organization,
+    *,
+    managers: list[Employee],
+    teams: list | None = None,
+    projects: list | None = None,
+    **fields,
+) -> Employee:
     user = create_org_user(
         organization,
         email=fields["email"],
@@ -78,11 +85,13 @@ def create_employee(organization: Organization, *, managers: list[Employee], **f
         joining_date=fields["joining_date"],
     )
     employee.managers.set(managers)
+    employee.teams.set(teams or [])
+    employee.projects.set(projects or [])
     return employee
 
 
 def update_employee(employee: Employee, changes: dict) -> Employee:
-    """Applies only the changed fields; `managers` replaces the whole list."""
+    """Applies only the changed fields; `managers`, `teams`, `projects` replace whole lists."""
     if "email" in changes:
         changes["email"] = changes["email"].strip().lower()
         if email_in_use(changes["email"], exclude_user_id=employee.pk):
@@ -90,6 +99,10 @@ def update_employee(employee: Employee, changes: dict) -> Employee:
     if "managers" in changes:
         check_managers(str(employee.pk), changes["managers"])
         employee.managers.set(changes.pop("managers"))
+    if "teams" in changes:
+        employee.teams.set(changes.pop("teams"))
+    if "projects" in changes:
+        employee.projects.set(changes.pop("projects"))
     user_changes = {k: v for k, v in changes.items() if k in USER_FIELDS}
     if user_changes:
         update_org_user(employee.user, user_changes)

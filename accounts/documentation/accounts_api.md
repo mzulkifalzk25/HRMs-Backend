@@ -24,9 +24,13 @@ Clients must send credentials (`credentials: 'include'`) on login, refresh and l
   "role": "employee",
   "employee_code": null,
   "designation": null,
-  "department": null
+  "department": null,
+  "must_change_password": false
 }
 ```
+
+`must_change_password` (added) is `true` while the person still uses the emailed temporary
+password; the frontend must then show a "choose your password" screen.
 
 `role` ∈ `hr_admin`, `manager`, `senior_pm`, `associate_pm`, `team_lead`, `employee`.
 `department` is the name of the user's department (null if none). `employee_code` and `designation` come from the employee record (employees module); null until it exists.
@@ -49,24 +53,25 @@ Clients must send credentials (`credentials: 'include'`) on login, refresh and l
 ## Rules
 
 - Email is the username, stored lowercase. Lookups go through `User.api_objects` (soft-deleted accounts excluded).
-- New accounts are inactive with an unusable password; the invitation link sets the password and activates the account.
+- **Credentials by email** (decided 2026-12-01, replaces the set-password link for new accounts): creating an account sets a random temporary password (`xxxx-xxxx-xxxx`, about 70 bits) and emails the login email and that password after commit. The account can sign in at once but has `must_change_password = true`: every API call except `auth/me/`, `auth/password/change/`, `auth/logout/` and `auth/token/refresh/` answers **403 `password_change_required`** until the person sets their own password (change, reset or invitation accept all clear the flag). Only hashes are stored; HR never sees the password. Invitation links issued earlier keep working until they expire.
+- Email delivery: SMTP settings from `.env` (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`/`EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL`); without `EMAIL_HOST` emails are printed to the console.
 - The platform superuser has no role and no organization; it uses Django admin only and every tenant API refuses its tokens (D-041).
 - Suspending an organization (Django admin) refuses login and makes existing access and refresh tokens fail.
 - Passwords: Django validators (min 8, not common, not only digits, not similar to the user), max 128 characters.
 - Reset links live 1 hour; invitation links 72 hours (provisional, Q-AUTH-02). Issuing a new link retires older unused ones. Only SHA-256 hashes of link tokens are stored.
 - Access tokens live 10 minutes; refresh tokens 7 days, rotated on every refresh, old ones blacklisted.
-- Other modules create people through `accounts.domain.services.users.create_org_user(...)` and invite them through `accounts.domain.services.invitations.invite_user(user)`.
+- Other modules create people through `accounts.domain.services.users.create_org_user(...)` and give them a login through `accounts.domain.services.credentials.send_credentials(user)`.
 
 ## User management (HR only, own organization)
 
 | Method | Path | Body / query | Success | Errors |
 |---|---|---|---|---|
 | GET | `users/` | `?page`, `?page_size` (max 100), `?role`, `?status` (`invited`, `active`, `inactive`), `?department` (id), `?search` (name or email) | 200 page of users | 400 `validation_error` (bad filter) |
-| POST | `users/` | `{email, first_name, last_name, role, department_id}` | 201 user (`status: invited`); invitation emailed on commit | 400 `email_taken`, `department_invalid`, `validation_error` |
+| POST | `users/` | `{email, first_name, last_name, role, department_id}` | 201 user (`status: invited`); credentials emailed on commit | 400 `email_taken`, `department_invalid`, `validation_error` |
 | GET | `users/{id}/` | — | 200 user | 404 `user_not_found` |
 | PATCH | `users/{id}/` | any of `{first_name, last_name, role, department_id}` | 200 user | 400 `cannot_change_own_role`, `department_invalid`, `validation_error`; 404 |
 | POST | `users/{id}/deactivate/` | — | 200 user (`status: inactive`); sessions ended, pending link retired | 400 `cannot_deactivate_self`; 409 `already_inactive`; 404 |
-| POST | `users/{id}/resend-invitation/` | — | 200 user; new 72 h link, older links stop working | 409 `not_invited`; 404 |
+| POST | `users/{id}/resend-invitation/` | — | 200 user; a new temporary password is emailed, the old one and older links stop working | 409 `not_invited`; 404 |
 
 User object: `{id, email, first_name, last_name, role, department_id, status, last_login, created_at}`. Each person belongs to one active department of the organization (the first HR user created at onboarding has none until HR sets it).
 Other roles get 403 `permission_denied`; anonymous 401. Users are never deleted (`DELETE` → 405).
@@ -88,3 +93,4 @@ Other roles get 403 `permission_denied`; anonymous 401. Users are never deleted 
 | `user_not_found` | 404 | Unknown id or another organization's user |
 | `cannot_change_own_role`, `cannot_deactivate_self` | 400 | HR acting on their own account |
 | `already_inactive`, `not_invited` | 409 | State conflicts |
+| `password_change_required` | 403 | Signed in with the emailed temporary password; choose your own first |

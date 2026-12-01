@@ -24,7 +24,18 @@ INSTALLED_APPS = [
     # Project
     "organizations",
     "departments",
+    "employees",
+    "teams",
+    "projects",
     "accounts",
+    "audit",
+    "company_settings",
+    "notifications",
+    "attendance",
+    "leave",
+    "imports",
+    "reports",
+    "dashboards",
 ]
 
 MIDDLEWARE = [
@@ -57,14 +68,20 @@ TEMPLATES = [
     },
 ]
 
+
+def _db(name: str, legacy: str, default: str) -> str:
+    """`DB_*` names (current) win over the older `POSTGRES_*` names."""
+    return env(name, env(legacy, default))
+
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB", "hrms"),
-        "USER": env("POSTGRES_USER", "hrms"),
-        "PASSWORD": env("POSTGRES_PASSWORD", "hrms"),
-        "HOST": env("POSTGRES_HOST", "localhost"),
-        "PORT": env("POSTGRES_PORT", "5433"),
+        "NAME": _db("DB_NAME", "POSTGRES_DB", "forbmax-hr"),
+        "USER": _db("DB_USER", "POSTGRES_USER", "postgres"),
+        "PASSWORD": _db("DB_PASSWORD", "POSTGRES_PASSWORD", ""),
+        "HOST": _db("DB_HOST", "POSTGRES_HOST", "localhost"),
+        "PORT": _db("DB_PORT", "POSTGRES_PORT", "5432"),
     }
 }
 
@@ -88,6 +105,8 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Uploaded files (leave attachments, import files). Never served from a public URL.
+MEDIA_ROOT = env("MEDIA_ROOT", str(BASE_DIR / "media"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -135,8 +154,22 @@ FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_ALLOW_CREDENTIALS = True
 
-EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@formbaxhr.test")
+# Email (SMTP, read from .env). With EMAIL_HOST set, mail goes out over SMTP; without it, emails
+# are printed to the console. Tests always use Django's in-memory backend.
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "20"))
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend",
+)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "no-reply@formbaxhr.test")
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
@@ -144,7 +177,26 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "FormbaxHR API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
-    "ENUM_NAME_OVERRIDES": {"DepartmentStatusEnum": "departments.models.DepartmentStatus"},
+    "ENUM_NAME_OVERRIDES": {
+        # Departments, designations, teams and projects share one active/inactive choice set.
+        "ActiveStatusEnum": "departments.models.DepartmentStatus",
+        "AuditActionEnum": "audit.models.AuditAction",
+        "AuditEntityEnum": "audit.models.AuditEntity",
+        "DecisionRuleEnum": "company_settings.models.DecisionRule",
+        "NotificationTypeEnum": "notifications.models.NotificationType",
+        "AudienceKindEnum": "notifications.models.AudienceKind",
+        "CheckInStatusEnum": "attendance.models.CheckInStatus",
+        "CheckOutStatusEnum": "attendance.models.CheckOutStatus",
+        "CorrectionRequestStatusEnum": "attendance.models.CorrectionRequestStatus",
+        "LeaveTypeEnum": "leave.models.LeaveType",
+        "LeaveStatusEnum": "leave.models.LeaveStatus",
+        "LedgerKindEnum": "leave.models.LedgerKind",
+        "ParticipantKindEnum": "leave.models.ParticipantKind",
+        "ActionKindEnum": "leave.models.ActionKind",
+        "ImportTypeEnum": "imports.models.ImportType",
+        "ImportStatusEnum": "imports.models.ImportStatus",
+        "RowActionEnum": "imports.models.RowAction",
+    },
 }
 
 LOGGING = {

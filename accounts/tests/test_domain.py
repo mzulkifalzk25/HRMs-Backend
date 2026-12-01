@@ -129,9 +129,10 @@ def test_create_org_user_invites_and_refuses_taken_emails(django_capture_on_comm
             last_name="Hire",
             role="employee",
         )
-    assert len(callbacks) == 1  # the invitation email
+    assert len(callbacks) == 1  # the credentials email
     assert user.organization == organization and user.email == "new.hire@formbaxhr.test"
-    assert user_status(user) == "invited" and not user.has_usable_password()
+    assert user_status(user) == "invited" and user.must_change_password
+    assert user.has_usable_password() and user.is_active  # the temporary password works
     with pytest.raises(DomainError) as error:
         create_org_user(
             OrganizationFactory(),

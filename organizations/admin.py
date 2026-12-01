@@ -46,7 +46,7 @@ class OrganizationAdmin(admin.ModelAdmin):
             else:
                 self.message_user(
                     request,
-                    f"{result.organization} created. An invitation was emailed to "
+                    f"{result.organization} created. Login credentials were emailed to "
                     f"{result.hr_user.email}.",
                     messages.SUCCESS,
                 )
@@ -63,7 +63,9 @@ class OrganizationAdmin(admin.ModelAdmin):
         }
         return TemplateResponse(request, "admin/organizations/organization/onboard.html", context)
 
-    @admin.action(description="Resend the invitation to pending HR Administrators")
+    @admin.action(description="Resend login credentials to pending HR Administrators")
     def resend_hr_invitation(self, request: HttpRequest, queryset) -> None:
         sent = sum(ResendHrInvitationUseCase().execute(org) for org in queryset)
-        self.message_user(request, f"{sent} invitation(s) sent.", messages.SUCCESS)
+        self.message_user(
+            request, f"Credentials sent to {sent} HR Administrator(s).", messages.SUCCESS
+        )

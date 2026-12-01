@@ -22,6 +22,7 @@ class UserReadSerializer(serializers.ModelSerializer):
             "employee_code",
             "designation",
             "department",
+            "must_change_password",
         ]
         read_only_fields = fields
 

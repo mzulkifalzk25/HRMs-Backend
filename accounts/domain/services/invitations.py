@@ -1,6 +1,7 @@
 """Invitations: HR (or onboarding) creates an account, the person sets a password (D-043).
 
-`invite_user` is the entry point other apps call (domain level, cross-app allowed). The email
+New accounts get emailed credentials (`credentials.send_credentials`); links issued before
+that change keep working until they expire. The email
 is sent after the surrounding transaction commits, so a rolled-back account never gets one.
 Passwords are never emailed or stored in plain text.
 """

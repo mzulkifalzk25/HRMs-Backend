@@ -31,7 +31,7 @@ docker compose down -v && docker compose up -d --wait db
 ## Checks
 
 ```bash
-.venv/bin/pytest --cov=accounts --cov=organizations --cov=departments --cov=shared --cov=config        # needs the Docker database
+.venv/bin/pytest --cov=. --cov-report=term-missing:skip-covered   # needs the Docker database
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations --check --dry-run
@@ -82,3 +82,7 @@ CEO and management are normal users (usually `manager` or `employee`) in the Man
 | accounts | login, refresh (rotating httpOnly cookie), logout (blacklist), me, change password, password reset, invitations, HR user management | `accounts/documentation/accounts_api.md` |
 | organizations | tenant model, onboarding in Django admin, seeding hook | `organizations/documentation/organizations_api.md` |
 | departments | per-organization departments (list, create, edit, deactivate, delete when empty), default departments seeded at onboarding, one department per user | `departments/documentation/departments_api.md` |
+| employees | employee records (directory with role scope, profile, create with invitation, edit, (de)activate, reporting lines), designations | `employees/documentation/employees_api.md` |
+| teams | teams with lead and members | `teams/documentation/teams_api.md` |
+| projects | projects with Senior/Associate PM, teams and members | `projects/documentation/projects_api.md` |
+| audit | append-only audit log (`record()` service, database trigger), HR-only list and actors | `audit/documentation/audit_api.md` |

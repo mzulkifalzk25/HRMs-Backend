@@ -23,6 +23,7 @@ known-first-party = [
     "notifications",
     "organizations",
     "projects",
+    "reports",
     "shared",
     "teams",
 ]

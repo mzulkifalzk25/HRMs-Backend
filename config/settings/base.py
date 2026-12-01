@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "organizations",
     "departments",
     "employees",
+    "teams",
     "accounts",
     "audit",
 ]
@@ -149,6 +150,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "DepartmentStatusEnum": "departments.models.DepartmentStatus",
         "DesignationStatusEnum": "employees.models.DesignationStatus",
+        "TeamStatusEnum": "teams.models.TeamStatus",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditEntityEnum": "audit.models.AuditEntity",
     },

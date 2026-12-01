@@ -17,6 +17,7 @@ api_v1 = [
     path("", include("notifications.urls")),
     path("", include("attendance.urls")),
     path("", include("leave.urls")),
+    path("", include("imports.urls")),
 ]
 
 urlpatterns = [

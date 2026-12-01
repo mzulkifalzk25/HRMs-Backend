@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "notifications",
     "attendance",
     "leave",
+    "imports",
 ]
 
 MIDDLEWARE = [
@@ -172,6 +173,9 @@ SPECTACULAR_SETTINGS = {
         "LedgerKindEnum": "leave.models.LedgerKind",
         "ParticipantKindEnum": "leave.models.ParticipantKind",
         "ActionKindEnum": "leave.models.ActionKind",
+        "ImportTypeEnum": "imports.models.ImportType",
+        "ImportStatusEnum": "imports.models.ImportStatus",
+        "RowActionEnum": "imports.models.RowAction",
     },
 }
 

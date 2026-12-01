@@ -1,3 +1,5 @@
+from django.db import transaction
+
 from reports.domain.services import reports as service
 from shared.tenancy import require_organization
 
@@ -20,6 +22,7 @@ class ReportUseCase:
         "departments": service.departments_report,
     }
 
+    @transaction.atomic  # the leave report creates first allocations (row locks)
     def execute(self, actor, report: str, query: dict):
         require_organization(actor)
         return self.builders[report](actor, _filters(query))

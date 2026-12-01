@@ -89,3 +89,13 @@ def test_leave_employees_and_departments_reports(org):
     )
     assert ali_dept["headcount"] == 1 and ali_dept["teams"] == [{"name": "Frontend", "members": 1}]
     assert ali_dept["days_recorded"] == 2 and ali_dept["approved_leave_days"] == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_leave_report_works_outside_a_test_transaction():
+    """Regression: the HR leave report creates first allocations with row locks, which need
+    the request to run in a transaction (pytest's wrapping transaction hid this)."""
+    hr = make_employee(role="hr_admin")
+    make_employee(hr.organization)
+    response = client_for(hr).get("/api/v1/reports/leave/", RANGE)
+    assert response.status_code == 200, response.json()

@@ -30,3 +30,9 @@ class StandardPagination(PageNumberPagination):
                 "data": super().get_paginated_response_schema(schema),
             },
         }
+
+
+class ExportPagination(StandardPagination):
+    """Lists the frontend exports to CSV with `page_size=5000` (contract B.5, S.5)."""
+
+    max_page_size = 5000

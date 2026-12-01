@@ -6,6 +6,7 @@ employee fields (code, phone, designation, joining date, managers, teams, projec
 
 from django.db import transaction
 
+from accounts.domain.services.invitations import invite_user
 from accounts.domain.services.users import (
     EMAIL_TAKEN,
     create_org_user,
@@ -123,7 +124,11 @@ def deactivate_employee(employee: Employee, reason: str) -> Employee:
 
 
 def activate_employee(employee: Employee) -> Employee:
+    """Active again, or invited with a fresh link when the person never set a password
+    (deactivation retired the old link)."""
     reactivate_user(employee.user)
+    if not employee.user.is_active:
+        invite_user(employee.user)
     employee.deactivation_reason = ""
     employee.save(update_fields=["deactivation_reason", "updated_at"])
     return employee

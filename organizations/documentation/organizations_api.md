@@ -21,14 +21,16 @@ isolation rules other apps follow.
    optional slug, contact email, timezone) and its first HR Administrator (first name, last name,
    email).
 2. `CreateOrganizationUseCase` runs in one transaction: creates the organization, creates the HR
-   user (inactive, no password, role `hr_admin`) and runs the seeding hook. Any failure creates
-   nothing.
-3. After commit, the HR user receives an email with their login email and a one-time
-   set-password link (72 h). Passwords are never emailed or stored in plain text.
-4. The admin action **Resend the invitation to pending HR Administrators** issues new links
-   (older ones stop working).
-5. HR sets a password (`POST /api/v1/auth/invitations/accept/`), signs in, and invites everyone
-   else through `POST /api/v1/users/`.
+   user (role `hr_admin`) with a random temporary password and runs the seeding hook. Any
+   failure creates nothing.
+3. After commit, the HR user receives an email with the sign-in address, their login email and
+   the temporary password (SMTP settings in `.env`). Only the password hash is stored.
+4. HR signs in and must choose their own password first (`POST /api/v1/auth/password/change/`);
+   until then every other call answers 403 `password_change_required`.
+5. The admin action **Resend login credentials to pending HR Administrators** emails a new
+   temporary password to HR users who have not chosen their own yet (the old one stops working).
+6. HR then adds people (`POST /api/v1/employees/` or the sheet import `POST
+   /api/v1/employees/import/`) and creates their accounts (`POST /api/v1/employees/accounts/`).
 
 Errors on the form: `slug_taken`, `slug_invalid`, `timezone_invalid`, `email_taken` (the HR email
 already belongs to an account).

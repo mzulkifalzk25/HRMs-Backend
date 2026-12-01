@@ -67,8 +67,12 @@ def create_employee(
     managers: list[Employee],
     teams: list | None = None,
     projects: list | None = None,
+    invite: bool = True,
+    employee_code: str | None = None,
     **fields,
 ) -> Employee:
+    """`invite=False` creates the record only (no email); `employee_code` keeps a code the
+    organization already uses (e.g. from its HR sheet) instead of generating one."""
     user = create_org_user(
         organization,
         email=fields["email"],
@@ -76,11 +80,12 @@ def create_employee(
         last_name=fields["last_name"],
         role=fields["role"],
         department=fields["department"],
+        invite=invite,
     )
     employee = Employee.objects.create(
         user=user,
         organization=organization,
-        employee_code=next_employee_code(organization),
+        employee_code=employee_code or next_employee_code(organization),
         phone=fields.get("phone") or "",
         designation=fields["designation"],
         joining_date=fields["joining_date"],

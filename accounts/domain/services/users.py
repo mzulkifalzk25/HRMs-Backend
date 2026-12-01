@@ -19,8 +19,12 @@ def create_org_user(
     last_name: str,
     role: str,
     department=None,
+    invite: bool = True,
 ) -> User:
-    """Creates an inactive account with no password and emails the invitation (on commit)."""
+    """Creates an inactive account with no password and emails the invitation (on commit).
+
+    With `invite=False` nobody is emailed: the person exists as a record until HR creates their
+    login with `invite_user` (employees: `POST employees/accounts/`)."""
     if email_in_use(email):
         raise DomainError(EMAIL_TAKEN, "email_taken")
     user = User.objects.create_user(
@@ -31,7 +35,8 @@ def create_org_user(
         role=role,
         department=department,
     )
-    invite_user(user)
+    if invite:
+        invite_user(user)
     return user
 
 

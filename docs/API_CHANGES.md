@@ -136,3 +136,16 @@ The backend follows its own response convention, so the frontend service layer (
 | ER2 | — | not in contract | **Added** `POST employees/accounts/` `{employee_ids}` or `{all_without_account: true}`, `resend` | Optional: "Create accounts" bulk action on the directory |
 | ER3 | employee profile and directory rows | no account field | **Added** `account` ∈ `none`, `invited`, `active` and filter `?account=` | None (extra keys are ignored by the schemas) |
 | ER4 | `status` of a record without account | — | `invited` (the contract enum has no "no account" value; use `account`) | Show `account` where it matters |
+
+## credentials by email (branch `feat/employee-records`, 2026-12-01)
+
+Decided by the product owner: new accounts get their login email and a **temporary password** by
+email instead of a set-password link, and must choose their own password at first sign-in. This
+replaces D-043 for new accounts.
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| CR1 | account emails (onboarding HR, `POST employees/`, `POST users/`, `POST employees/accounts/`, resend, activate) | invitation link | Login email + temporary password; old links still work until they expire | None |
+| CR2 | `POST auth/login/`, `auth/me/`, refresh | user object | **Added** `must_change_password` (boolean) | **Required:** when true, show a "choose your password" screen that calls `POST auth/password/change/` `{current_password, new_password}` and uses the returned access token |
+| CR3 | every other endpoint | — | 403 `password_change_required` while `must_change_password` is true | Route to the "choose your password" screen on this code |
+| CR4 | `status` / `account` | — | `invited` until the person chooses their own password, then `active` | None |

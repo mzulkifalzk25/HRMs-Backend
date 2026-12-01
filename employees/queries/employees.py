@@ -35,17 +35,28 @@ def get_employee(organization, employee_id) -> Employee:
     return employee
 
 
-def get_assignable_managers(organization, manager_ids) -> list[Employee]:
-    """Guard: existing, not deactivated employees of this organization."""
-    wanted = {str(i) for i in manager_ids}
-    managers = list(
+def get_assignable_employees(
+    organization,
+    employee_ids,
+    message: str = "Choose existing, active employees.",
+    code: str = "employee_invalid",
+) -> list[Employee]:
+    """Guard: existing, not deactivated employees of this organization (invited people count)."""
+    wanted = {str(i) for i in employee_ids}
+    found = list(
         org_employees(organization).filter(
             pk__in=wanted, user__deactivated_at__isnull=True, user__is_deleted=False
         )
     )
-    if len(managers) != len(wanted):
-        raise DomainError("Managers must be existing, active employees.", "manager_invalid")
-    return managers
+    if len(found) != len(wanted):
+        raise DomainError(message, code)
+    return found
+
+
+def get_assignable_managers(organization, manager_ids) -> list[Employee]:
+    return get_assignable_employees(
+        organization, manager_ids, "Managers must be existing, active employees.", "manager_invalid"
+    )
 
 
 def employee_count(organization) -> int:

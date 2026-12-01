@@ -7,6 +7,7 @@ from employees.queries.designations import (
 from employees.queries.employees import (
     employee_code_in_use,
     employee_count,
+    get_assignable_employees,
     get_assignable_managers,
     get_employee,
     manager_graph,
@@ -17,6 +18,7 @@ __all__ = [
     "employee_code_in_use",
     "employee_count",
     "get_assignable_designation",
+    "get_assignable_employees",
     "get_assignable_managers",
     "get_designation",
     "get_employee",

@@ -158,10 +158,8 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {
-        "DepartmentStatusEnum": "departments.models.DepartmentStatus",
-        "DesignationStatusEnum": "employees.models.DesignationStatus",
-        "TeamStatusEnum": "teams.models.TeamStatus",
-        "ProjectStatusEnum": "projects.models.ProjectStatus",
+        # Departments, designations, teams and projects share one active/inactive choice set.
+        "ActiveStatusEnum": "departments.models.DepartmentStatus",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditEntityEnum": "audit.models.AuditEntity",
         "DecisionRuleEnum": "company_settings.models.DecisionRule",

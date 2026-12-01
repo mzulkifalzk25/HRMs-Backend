@@ -96,3 +96,5 @@ CEO and management are normal users (usually `manager` or `employee`) in the Man
 | attendance | check-in/out with the Karachi policy, history, team records, HR corrections, correction requests, summary, reminders command | `attendance/documentation/attendance_api.md` |
 | leave | balances and ledger, HR adjustments, routing preview, apply (multipart), approvals workflow with HR override, cancel, inbox, summary | `leave/documentation/leave_api.md` |
 | imports | Excel upload (.xlsx/.xls), column mapping, dry run, single execution for employees, attendance, leave history and balances | `imports/documentation/imports_api.md` |
+| reports | scoped attendance, leave, employee and department reports | `reports/documentation/reports_api.md` |
+| dashboards | one aggregate per role (HR, Manager, Senior PM, Associate PM, Team Lead, Employee) | `dashboards/documentation/dashboards_api.md` |

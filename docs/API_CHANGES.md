@@ -115,7 +115,7 @@ The backend follows its own response convention, so the frontend service layer (
 | I-1 | I1 errors | field error `file` | One message + code: `file_invalid`, `file_empty`, `file_too_large`, `too_many_rows` | Covered by G3 |
 | I-2 | I5 errors | field errors per mapping key | 400 `mapping_invalid`, message `"<Field label>: <problem>"` (first problem only); `update_not_allowed` | Show the message at form level |
 | I-3 | `failed` status | nothing created/updated with errors | Same; a failed job cannot be run again (409 `already_executed`) | None |
-| I-4 | dependencies | — | `openpyxl`, `xlrd` added to `requirements/base.txt` | None |
+| I-4 | dependencies | — | `openpyxl`, `xlrd` added to `requirements.txt` (was `requirements/base.txt`) | None |
 
 ## reports and dashboards (branch `feat/reports`)
 

@@ -1,0 +1,56 @@
+{% extends "admin/change_form.html" %}
+{% comment %}
+Organization change page plus a "HR login credentials" section: who the HR Administrators are,
+where their credential emails go, and a button to email new temporary passwords.
+It sits after the main form because HTML forms cannot be nested.
+{% endcomment %}
+{% block content %}
+{{ block.super }}
+{% if original and hr_admins is not None %}
+<fieldset class="module aligned" id="hr-credentials" style="margin-top: 24px;">
+  <h2>HR login credentials</h2>
+  <div class="form-row">
+    <p>
+      When the organization was created, its HR Administrator received an email with their login
+      email and a temporary password. At first sign-in the app asks them to choose their own
+      password. Passwords are stored only as hashes, so nobody can look the temporary password up.
+    </p>
+    <p><strong>Email delivery:</strong> {{ email_delivery }}</p>
+  </div>
+  {% if hr_admins %}
+  <table style="width: 100%;">
+    <thead>
+      <tr><th>Name</th><th>Login email</th><th>Password</th><th>Last sign-in</th></tr>
+    </thead>
+    <tbody>
+      {% for user in hr_admins %}
+      <tr>
+        <td>{{ user.first_name }} {{ user.last_name }}</td>
+        <td>{{ user.email }}</td>
+        <td>
+          {% if user.must_change_password or not user.is_active %}
+            Temporary password, not changed yet
+          {% else %}
+            Chosen by the person
+          {% endif %}
+        </td>
+        <td>{{ user.last_login|default:"Never" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="{% url 'admin:organizations_organization_resend_credentials' original.pk %}" style="margin-top: 12px;">
+    {% csrf_token %}
+    <p class="help">
+      Emails a new temporary password to every HR Administrator above who has not chosen their own
+      password yet. The previous temporary password stops working. Check the spam folder if it does
+      not arrive, and make sure the login email is spelled correctly (Accounts › Users).
+    </p>
+    <input type="submit" class="button" value="Resend login credentials to HR">
+  </form>
+  {% else %}
+  <div class="form-row"><p>This organization has no active HR Administrator.</p></div>
+  {% endif %}
+</fieldset>
+{% endif %}
+{% endblock %}

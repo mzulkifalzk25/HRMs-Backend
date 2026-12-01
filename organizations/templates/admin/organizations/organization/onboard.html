@@ -1,10 +1,11 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
 <p>Creates the organization and its first HR Administrator. The HR user receives an email with their
-login email and a one-time link to set their password (valid 72 hours).</p>
+login email and a temporary password, and chooses their own password at first sign-in. If the email
+does not arrive, open the organization and use "Resend login credentials to HR".</p>
 <form method="post" novalidate>
   {% csrf_token %}
   {{ form.as_div }}
-  <div class="submit-row"><input type="submit" class="default" value="Create organization and invite HR"></div>
+  <div class="submit-row"><input type="submit" class="default" value="Create organization and email HR"></div>
 </form>
 {% endblock %}

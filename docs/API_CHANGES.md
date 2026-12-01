@@ -72,3 +72,13 @@ The backend follows its own response convention, so the frontend service layer (
 | K3 | `POST settings/holidays/` duplicate date | field error `date` | 400 `holiday_date_taken` | Covered by G3 |
 | K4 | `DELETE settings/holidays/{id}/` unknown | 404 `not_found` | 404 `holiday_not_found` | None |
 | K5 | `company.timezone` | fixed `Asia/Karachi` | The organization's zone (default `Asia/Karachi`) | None |
+
+## notifications and announcements (branch `feat/notifications`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| N1 | `GET notifications/unread-count/` | `{count}` | `{"message", "data": {"count"}}` | Covered by G1 |
+| N2 | `POST notifications/read-all/` | `{updated}` | Inside `data` | Covered by G1 |
+| N3 | `PUT notifications/preferences/` non-mutable type | field error `muted` | 400 `type_not_mutable` | Covered by G3 |
+| N4 | `POST announcements/` | field errors `audience`, `expires_on` | 400 `audience_invalid`, `expiry_in_past` | Covered by G3 |
+| N5 | `POST notifications/{id}/read/` someone else's | 404 `not_found` | 404 `notification_not_found` | None |

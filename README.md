@@ -28,6 +28,11 @@ docker compose down -v && docker compose up -d --wait db
 .venv/bin/python manage.py migrate
 ```
 
+## Scheduled jobs
+
+Run `python manage.py send_attendance_reminders` every few minutes from cron (idempotent; see the
+attendance doc).
+
 ## Checks
 
 ```bash
@@ -88,3 +93,4 @@ CEO and management are normal users (usually `manager` or `employee`) in the Man
 | audit | append-only audit log (`record()` service, database trigger), HR-only list and actors | `audit/documentation/audit_api.md` |
 | company_settings | company details, default leave allocation, approval options, holidays (audited) | `company_settings/documentation/settings_api.md` |
 | notifications | in-app notifications (mutes, read tracking, `notify()` service), announcements with audiences | `notifications/documentation/notifications_api.md` |
+| attendance | check-in/out with the Karachi policy, history, team records, HR corrections, correction requests, summary, reminders command | `attendance/documentation/attendance_api.md` |

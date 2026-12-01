@@ -9,8 +9,9 @@ frontend repository (`HRMs-Frontend/docs/API_INTEGRATION.md`); deviations are li
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements/dev.txt
-cp .env.example .env              # local values; never commit .env
-docker compose up -d db           # PostgreSQL 17 on localhost:5433
+cp .env.example .env              # local values (DB_NAME, DB_USER, DB_PASSWORD, ...); never commit .env
+docker compose up -d postgres     # PostgreSQL 17 on localhost:5432
+docker exec postgres createdb -U postgres forbmax-hr   # once
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser   # platform superuser (Django admin only)
 .venv/bin/python manage.py runserver
@@ -18,13 +19,18 @@ docker compose up -d db           # PostgreSQL 17 on localhost:5433
 
 API under `http://localhost:8000/api/v1/`; OpenAPI at `/api/schema/` and Swagger UI at `/api/docs/` (DEBUG only).
 
+The database is read from `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` (the older
+`POSTGRES_*` names still work as a fallback). Tests create and drop their own `test_<DB_NAME>`
+database on the same server.
+
 ### Resetting the local database
 
-There is no shared or production database yet. When migrations are regenerated (as in the
-organizations change), recreate the local one:
+There is no shared or production database yet. To start again with an empty local database
+(this deletes its data):
 
 ```bash
-docker compose down -v && docker compose up -d --wait db
+docker exec postgres dropdb -U postgres forbmax-hr
+docker exec postgres createdb -U postgres forbmax-hr
 .venv/bin/python manage.py migrate
 ```
 

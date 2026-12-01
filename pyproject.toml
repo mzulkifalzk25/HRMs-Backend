@@ -18,6 +18,7 @@ known-first-party = [
     "config",
     "departments",
     "employees",
+    "leave",
     "notifications",
     "organizations",
     "projects",

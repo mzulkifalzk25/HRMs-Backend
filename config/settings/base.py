@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "company_settings",
     "notifications",
     "attendance",
+    "leave",
 ]
 
 MIDDLEWARE = [
@@ -95,6 +96,8 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Uploaded files (leave attachments, import files). Never served from a public URL.
+MEDIA_ROOT = env("MEDIA_ROOT", str(BASE_DIR / "media"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -164,6 +167,11 @@ SPECTACULAR_SETTINGS = {
         "CheckInStatusEnum": "attendance.models.CheckInStatus",
         "CheckOutStatusEnum": "attendance.models.CheckOutStatus",
         "CorrectionRequestStatusEnum": "attendance.models.CorrectionRequestStatus",
+        "LeaveTypeEnum": "leave.models.LeaveType",
+        "LeaveStatusEnum": "leave.models.LeaveStatus",
+        "LedgerKindEnum": "leave.models.LedgerKind",
+        "ParticipantKindEnum": "leave.models.ParticipantKind",
+        "ActionKindEnum": "leave.models.ActionKind",
     },
 }
 

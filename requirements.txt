@@ -1,0 +1,25 @@
+# All Python dependencies for the backend.
+# Install into the project virtual environment:
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt
+
+# --- Application ---
+Django>=5.2,<5.3
+djangorestframework>=3.16,<4
+djangorestframework-simplejwt>=5.5,<6
+django-filter>=25,<26
+drf-spectacular>=0.28,<1
+django-cors-headers>=4.7,<5
+psycopg[binary]>=3.2,<4
+openpyxl>=3.1,<4
+xlrd>=2.0,<3
+
+# --- Tests and code quality ---
+pytest>=8.4,<9
+pytest-django>=4.11,<5
+pytest-cov>=6,<8
+factory_boy>=3.3,<4
+ruff>=0.12,<1
+
+# --- Production server ---
+gunicorn>=23,<24

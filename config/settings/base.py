@@ -68,14 +68,19 @@ TEMPLATES = [
     },
 ]
 
+def _db(name: str, legacy: str, default: str) -> str:
+    """`DB_*` names (current) win over the older `POSTGRES_*` names."""
+    return env(name, env(legacy, default))
+
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB", "hrms"),
-        "USER": env("POSTGRES_USER", "hrms"),
-        "PASSWORD": env("POSTGRES_PASSWORD", "hrms"),
-        "HOST": env("POSTGRES_HOST", "localhost"),
-        "PORT": env("POSTGRES_PORT", "5433"),
+        "NAME": _db("DB_NAME", "POSTGRES_DB", "forbmax-hr"),
+        "USER": _db("DB_USER", "POSTGRES_USER", "postgres"),
+        "PASSWORD": _db("DB_PASSWORD", "POSTGRES_PASSWORD", ""),
+        "HOST": _db("DB_HOST", "POSTGRES_HOST", "localhost"),
+        "PORT": _db("DB_PORT", "POSTGRES_PORT", "5432"),
     }
 }
 

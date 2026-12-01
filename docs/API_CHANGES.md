@@ -82,3 +82,15 @@ The backend follows its own response convention, so the frontend service layer (
 | N3 | `PUT notifications/preferences/` non-mutable type | field error `muted` | 400 `type_not_mutable` | Covered by G3 |
 | N4 | `POST announcements/` | field errors `audience`, `expires_on` | 400 `audience_invalid`, `expiry_in_past` | Covered by G3 |
 | N5 | `POST notifications/{id}/read/` someone else's | 404 `not_found` | 404 `notification_not_found` | None |
+
+## attendance (branch `feat/attendance`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| AT1 | all | — | Inside `data` (G1); `attendance/me/` and corrections history are arrays inside `data` | Covered by G1 |
+| AT2 | instants | `…09:20:00.000+05:00` | `…09:20:00+05:00` (no fraction when zero) or 6 fractional digits (G5) | Accept any ISO 8601 with offset |
+| AT3 | F7 errors | field errors `reason`, `check_in_at`, `check_out_at` | One message + code: `reason_required`, `check_in_required`, `time_not_on_day`, `check_out_before_check_in` | Covered by G3 |
+| AT4 | F11/F13 errors | field errors `date`, `reason`, `note` | Codes `date_in_future`, `reason_required`, `note_required` (plus the F7 time codes) | Covered by G3 |
+| AT5 | F10 | `scope` optional | `scope` is **required** (`mine` or `to_review`) | Always send `scope` (the frontend already does) |
+| AT6 | unknown ids | `not_found` | `attendance_not_found`, `request_not_found` | None |
+| AT7 | reminders | job | `manage.py send_attendance_reminders` (cron, idempotent) | None |

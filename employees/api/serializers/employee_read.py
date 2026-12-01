@@ -1,11 +1,18 @@
 from rest_framework import serializers
 
-from accounts.domain.rules import user_status
+from accounts.domain.rules import account_status, user_status
 from employees.models import Employee
 
 
 def _ids(items) -> list[str]:
     return sorted(str(i.pk) for i in items)
+
+
+def _account(employee: Employee) -> str:
+    has_invitation = getattr(employee, "has_invitation", None)
+    if has_invitation is None:
+        has_invitation = employee.user.invitation_tokens.exists()
+    return account_status(employee.user, has_invitation)
 
 
 class EmployeeReadSerializer(serializers.ModelSerializer):
@@ -23,6 +30,7 @@ class EmployeeReadSerializer(serializers.ModelSerializer):
     team_ids = serializers.SerializerMethodField()
     project_ids = serializers.SerializerMethodField()
     deactivation_reason = serializers.SerializerMethodField()
+    account = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -42,8 +50,12 @@ class EmployeeReadSerializer(serializers.ModelSerializer):
             "team_ids",
             "project_ids",
             "deactivation_reason",
+            "account",
         ]
         read_only_fields = fields
+
+    def get_account(self, employee: Employee) -> str:
+        return _account(employee)
 
     def get_phone(self, employee: Employee) -> str | None:
         return employee.phone or None
@@ -79,6 +91,7 @@ class EmployeeListItemSerializer(serializers.ModelSerializer):
     department_name = serializers.SerializerMethodField()
     designation_title = serializers.SerializerMethodField()
     manager_names = serializers.SerializerMethodField()
+    account = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -94,8 +107,12 @@ class EmployeeListItemSerializer(serializers.ModelSerializer):
             "designation_title",
             "manager_names",
             "joining_date",
+            "account",
         ]
         read_only_fields = fields
+
+    def get_account(self, employee: Employee) -> str:
+        return _account(employee)
 
     def get_status(self, employee: Employee) -> str:
         return user_status(employee.user)

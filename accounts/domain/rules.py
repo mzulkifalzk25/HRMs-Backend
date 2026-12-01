@@ -45,3 +45,11 @@ def user_status(user: User) -> str:
     if user.deactivated_at is not None:
         return "inactive"
     return "active" if user.is_active else "invited"
+
+
+def account_status(user: User, has_invitation: bool) -> str:
+    """The login account: `active` (a password is set), `invited` (a link was sent, not used
+    yet) or `none` (only a record, no invitation sent)."""
+    if user.has_usable_password():
+        return "active"
+    return "invited" if has_invitation else "none"

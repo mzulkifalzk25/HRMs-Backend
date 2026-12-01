@@ -1,7 +1,8 @@
 """Read-only employee access, scoped to one organization (scope rules: domain/services/scope)."""
 
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Exists, OuterRef, Prefetch, QuerySet
 
+from accounts.models import InvitationToken
 from employees.models import Employee
 from shared.exceptions import DomainError, NotFoundError
 
@@ -12,6 +13,7 @@ def org_employees(organization) -> QuerySet[Employee]:
     return (
         Employee.objects.for_org(organization)
         .filter(user__is_deleted=False)
+        .annotate(has_invitation=Exists(InvitationToken.objects.filter(user=OuterRef("user"))))
         .select_related("user", "user__department", "designation")
         .prefetch_related(
             Prefetch("managers", queryset=Employee.objects.select_related("user")),

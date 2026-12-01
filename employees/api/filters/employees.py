@@ -24,6 +24,9 @@ class EmployeeFilter(django_filters.FilterSet):
     role = django_filters.ChoiceFilter(field_name="user__role", choices=Role.choices)
     status = django_filters.ChoiceFilter(choices=[(s, s) for s in STATUSES], method="by_status")
     manager = django_filters.UUIDFilter(field_name="managers__pk")
+    account = django_filters.ChoiceFilter(
+        choices=[(a, a) for a in ("none", "invited", "active")], method="by_account"
+    )
     ordering = django_filters.ChoiceFilter(choices=[(k, k) for k in ORDERING], method="by_ordering")
 
     class Meta:
@@ -43,6 +46,13 @@ class EmployeeFilter(django_filters.FilterSet):
         if value == "inactive":
             return queryset.filter(user__deactivated_at__isnull=False)
         return queryset.filter(user__deactivated_at__isnull=True, user__is_active=value == "active")
+
+    def by_account(self, queryset: QuerySet, name: str, value: str) -> QuerySet:
+        """`none`: records without a login yet; `invited`: link sent; `active`: password set."""
+        usable = ~Q(user__password__startswith="!")
+        if value == "active":
+            return queryset.filter(usable)
+        return queryset.exclude(usable).filter(has_invitation=value == "invited")
 
     def by_ordering(self, queryset: QuerySet, name: str, value: str) -> QuerySet:
         return queryset.order_by(*ORDERING[value], "pk")

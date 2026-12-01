@@ -1,0 +1,35 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF"]
+ignore = ["RUF012"]
+# User-facing texts use the contract's typography (Ali Demo’s, 14 Dec – 15 Dec, “comment”).
+allowed-confusables = ["’", "–", "“", "”"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "accounts",
+    "attendance",
+    "audit",
+    "company_settings",
+    "config",
+    "dashboards",
+    "departments",
+    "employees",
+    "imports",
+    "leave",
+    "notifications",
+    "organizations",
+    "projects",
+    "reports",
+    "shared",
+    "teams",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.dev"
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"

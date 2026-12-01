@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "audit",
     "company_settings",
     "notifications",
+    "attendance",
 ]
 
 MIDDLEWARE = [
@@ -160,6 +161,9 @@ SPECTACULAR_SETTINGS = {
         "DecisionRuleEnum": "company_settings.models.DecisionRule",
         "NotificationTypeEnum": "notifications.models.NotificationType",
         "AudienceKindEnum": "notifications.models.AudienceKind",
+        "CheckInStatusEnum": "attendance.models.CheckInStatus",
+        "CheckOutStatusEnum": "attendance.models.CheckOutStatus",
+        "CorrectionRequestStatusEnum": "attendance.models.CorrectionRequestStatus",
     },
 }
 

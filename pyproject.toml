@@ -10,6 +10,7 @@ ignore = ["RUF012"]
 [tool.ruff.lint.isort]
 known-first-party = [
     "accounts",
+    "attendance",
     "audit",
     "company_settings",
     "config",

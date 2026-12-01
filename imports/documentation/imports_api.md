@@ -48,3 +48,34 @@ Row result: `{row, action, key, messages, changes}`; `action` ∈ `create`, `upd
   at most once. One audit entry `import` / `imported` with the counts.
 - Employee rows go through the same use cases as the API (validation, invitation, audit).
 - No notifications for imported leave or import completion (H.2: not implemented).
+
+## HR employee record sheet (`POST employees/import/`)
+
+One call creates employee records from the sheet HR already keeps; no column mapping, no job.
+
+| Method | Path | Roles | Body (multipart) | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `employees/import/` | HR | `file` (.xlsx/.xls), `dry_run` (default false), `department_id` (optional default department) | `dry_run=true`: 200 preview, nothing changed; otherwise 201. Body `{dry_run, summary: {create, skip, error, designations_created}, rows: [{row, action, key, messages, changes}]}` | 400 file errors (as I1), `columns_missing`, `department_invalid`; 403 |
+
+Columns are found by header, ignoring case, spaces and punctuation:
+
+| Field | Headers | Rule |
+|---|---|---|
+| Full name (required) | Full Name, Name, Employee Name | first word = first name, the rest = last name (may be empty) |
+| Email (required) | Assigned Email, Email, Work Email, Official Email | rows without one are `error` (the email is the login) |
+| Designation (required) | Designation, Job Title, Title, Position | matched ignoring case, spaces and dots; missing designations are created |
+| Joining date (required) | Joining date, Date of Joining, DOJ | a date cell or YYYY-MM-DD |
+| Employee code | Emp.ID, Employee ID, Employee Code, Emp Code | kept as the employee code; generated (`EMP-0001`) when empty; must be unused |
+| Status | Status | empty or Active → record; anything else → imported as inactive with the status as reason |
+| Department, Role, Phone | Department/Dept, Role, Phone/Mobile/Contact No | optional; role defaults to `employee`; department falls back to `department_id`, else none |
+
+Every other column (for example ID Card No, Confidential Doc, Address, Bank Details,
+Probation/Permanent) is **ignored and never stored** (no national IDs, D-084).
+
+- Records are created **without accounts**: no emails are sent. HR then creates accounts with
+  `POST employees/accounts/` (employees doc), for chosen people or everyone at once.
+- People whose email already exists in the organization are `skip`; re-running the same sheet
+  is safe. Each row runs in its own savepoint; one audit entry `import` / `imported` plus
+  `employee` / `created` per person (reason "Imported from an HR sheet").
+- Fix rows marked `error` in the sheet (typically a missing email or joining date) and upload it
+  again: only those rows are created.

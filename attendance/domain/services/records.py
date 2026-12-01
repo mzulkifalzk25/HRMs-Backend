@@ -143,3 +143,21 @@ def apply_correction(
         reason=reason,
     )
     return record
+
+
+def import_day(
+    employee: Employee, day: date, check_in_at: datetime, check_out_at
+) -> AttendanceRecord:
+    """A past day from an Excel import (D-096): classified like a check-in, never overwrites."""
+    if AttendanceRecord.objects.filter(employee=employee, date=day).exists():
+        raise ConflictError("An attendance record already exists for this day.", "duplicate")
+    record = AttendanceRecord(
+        organization=employee.organization,
+        employee=employee,
+        date=day,
+        check_in_at=check_in_at,
+        check_out_at=check_out_at,
+        source=RecordSource.IMPORT,
+    )
+    compute(record).save()
+    return record

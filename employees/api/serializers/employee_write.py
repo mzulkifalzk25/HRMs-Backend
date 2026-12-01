@@ -50,3 +50,20 @@ class EmployeeWriteSerializer(serializers.Serializer):
 
 class EmployeeDeactivateWriteSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=DEACTIVATION_REASON_MIN_LENGTH, trim_whitespace=True)
+
+
+class CreateAccountsWriteSerializer(serializers.Serializer):
+    """Either `employee_ids` or `all_without_account: true`."""
+
+    employee_ids = serializers.ListField(
+        child=serializers.UUIDField(), required=False, max_length=5000
+    )
+    all_without_account = serializers.BooleanField(default=False)
+    resend = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        if not attrs.get("employee_ids") and not attrs["all_without_account"]:
+            raise serializers.ValidationError(
+                "Choose employees, or set all_without_account to true."
+            )
+        return attrs

@@ -5,6 +5,7 @@ from employees.api.views.designation_views import (
     DesignationListCreateView,
 )
 from employees.api.views.employee_views import (
+    CreateAccountsView,
     EmployeeActivateView,
     EmployeeDeactivateView,
     EmployeeDetailView,
@@ -22,6 +23,7 @@ urlpatterns = [
         name="designation-detail",
     ),
     path("employees/", EmployeeListCreateView.as_view(), name="employees"),
+    path("employees/accounts/", CreateAccountsView.as_view(), name="employee-accounts"),
     path("employees/reporting-lines/", ReportingLinesView.as_view(), name="reporting-lines"),
     path("employees/<uuid:employee_id>/", EmployeeDetailView.as_view(), name="employee-detail"),
     path(

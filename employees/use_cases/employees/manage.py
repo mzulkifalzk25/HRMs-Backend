@@ -6,6 +6,7 @@ from django.db.models import QuerySet
 from accounts.domain.rules import user_status
 from audit.domain.services.entries import record
 from audit.models import AuditAction, AuditEntity
+from employees.domain.services.accounts import create_accounts
 from employees.domain.services.employees import (
     activate_employee,
     create_employee,
@@ -16,8 +17,9 @@ from employees.domain.services.history import changed, employee_label, snapshot
 from employees.domain.services.scope import directory, get_visible_employee
 from employees.models import Employee
 from employees.queries import get_employee, org_employees
+from employees.queries.employees import NOT_FOUND
 from employees.use_cases.employees.resolve import resolve_employee_fields
-from shared.exceptions import ConflictError, DomainError
+from shared.exceptions import ConflictError, DomainError, NotFoundError
 from shared.tenancy import require_organization
 
 OWN_ROLE = "You cannot change your own role. Ask another HR administrator."
@@ -127,3 +129,25 @@ class ActivateEmployeeUseCase:
             after={"Status": user_status(employee.user)},
         )
         return get_employee(employee.organization, employee.pk)
+
+
+class CreateAccountsUseCase:
+    """One click: login accounts (invitations) for the chosen people, or for everyone who has
+    none yet (`all_without_account`)."""
+
+    @transaction.atomic
+    def execute(self, actor, *, employee_ids=None, all_without_account=False, resend=False) -> dict:
+        organization = require_organization(actor)
+        employees = org_employees(organization)
+        if all_without_account:
+            chosen = [
+                e
+                for e in employees.filter(user__deactivated_at__isnull=True)
+                if not e.user.has_usable_password() and not e.has_invitation
+            ]
+        else:
+            wanted = {str(i) for i in employee_ids or []}
+            chosen = list(employees.filter(pk__in=wanted))
+            if len(chosen) != len(wanted):
+                raise NotFoundError(NOT_FOUND, "employee_not_found")
+        return create_accounts(actor, chosen, resend=resend)

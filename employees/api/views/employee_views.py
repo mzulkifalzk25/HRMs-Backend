@@ -15,11 +15,13 @@ from employees.api.serializers.employee_read import (
     ReportingLineReadSerializer,
 )
 from employees.api.serializers.employee_write import (
+    CreateAccountsWriteSerializer,
     EmployeeDeactivateWriteSerializer,
     EmployeeWriteSerializer,
 )
 from employees.use_cases.employees.manage import (
     ActivateEmployeeUseCase,
+    CreateAccountsUseCase,
     CreateEmployeeUseCase,
     DeactivateEmployeeUseCase,
     GetEmployeeUseCase,
@@ -140,3 +142,20 @@ class ReportingLinesView(APIView):
         return success_response(
             ReportingLineReadSerializer(employees, many=True).data, "Reporting lines."
         )
+
+
+class CreateAccountsView(APIView):
+    """HR creates login accounts (sends invitations) whenever and for whoever they choose."""
+
+    permission_classes = [IsHRAdmin]
+
+    @extend_schema(request=CreateAccountsWriteSerializer, responses=None)
+    def post(self, request: Request) -> Response:
+        serializer = CreateAccountsWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = CreateAccountsUseCase().execute(request.user, **serializer.validated_data)
+        except USE_CASE_ERRORS as exc:
+            return use_case_error_response(exc)
+        count = len(result["invited"])
+        return success_response(result, f"{count} invitation{'' if count == 1 else 's'} sent.")

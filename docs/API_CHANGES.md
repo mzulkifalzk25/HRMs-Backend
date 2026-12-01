@@ -116,3 +116,14 @@ The backend follows its own response convention, so the frontend service layer (
 | I-2 | I5 errors | field errors per mapping key | 400 `mapping_invalid`, message `"<Field label>: <problem>"` (first problem only); `update_not_allowed` | Show the message at form level |
 | I-3 | `failed` status | nothing created/updated with errors | Same; a failed job cannot be run again (409 `already_executed`) | None |
 | I-4 | dependencies | — | `openpyxl`, `xlrd` added to `requirements/base.txt` | None |
+
+## reports and dashboards (branch `feat/reports`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| R1 | `reports/*` | report objects | Inside `data` (G1) | Covered by G1 |
+| R2 | `reports/leave` `approved_days`, `remaining` | maps keyed by leave type | Same keys; camelized by the frontend (mismatch S.2) | Fix S.2 in the report schema |
+| R3 | `reports/*` without `from`/`to` | required | 400 `validation_error` | None |
+| R4 | `dashboard/*` | superseded fields still required (S.4) | All returned, filled from live data | Optional: slim the schemas |
+| R5 | `dashboard/*` `recent_activity` | not specified | Last 10 audit entries (HR: organization; employee: about themselves) | None |
+| R6 | `team[].designation` | string | `—` when the person has no designation | None |

@@ -127,3 +127,12 @@ The backend follows its own response convention, so the frontend service layer (
 | R4 | `dashboard/*` | superseded fields still required (S.4) | All returned, filled from live data | Optional: slim the schemas |
 | R5 | `dashboard/*` `recent_activity` | not specified | Last 10 audit entries (HR: organization; employee: about themselves) | None |
 | R6 | `team[].designation` | string | `—` when the person has no designation | None |
+
+## employee records and accounts (branch `feat/employee-records`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| ER1 | — | not in contract | **Added** `POST employees/import/` (HR sheet, multipart `file`, `dry_run`, `department_id`) creating records without accounts | Optional: an "Import HR sheet" button with a preview step |
+| ER2 | — | not in contract | **Added** `POST employees/accounts/` `{employee_ids}` or `{all_without_account: true}`, `resend` | Optional: "Create accounts" bulk action on the directory |
+| ER3 | employee profile and directory rows | no account field | **Added** `account` ∈ `none`, `invited`, `active` and filter `?account=` | None (extra keys are ignored by the schemas) |
+| ER4 | `status` of a record without account | — | `invited` (the contract enum has no "no account" value; use `account`) | Show `account` where it matters |

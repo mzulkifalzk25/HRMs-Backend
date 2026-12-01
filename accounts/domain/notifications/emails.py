@@ -43,3 +43,21 @@ def send_invitation_email(user: User, raw_token: str) -> None:
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],
     )
+
+
+def send_credentials_email(user: User, temporary_password: str) -> None:
+    send_mail(
+        subject="Your FormbaxHR account",
+        message=(
+            f"Hello {user.first_name},\n\n"
+            f"An account was created for you at {_organization_name(user)} on FormbaxHR.\n\n"
+            f"Sign in at: {settings.FRONTEND_URL}/login\n"
+            f"Login email: {user.email}\n"
+            f"Temporary password: {temporary_password}\n\n"
+            "You will be asked to choose your own password when you first sign in. "
+            "Do not share this email; ask your HR team for new credentials if you did not "
+            "expect it."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+    )

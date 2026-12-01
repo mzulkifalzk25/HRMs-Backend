@@ -25,6 +25,7 @@ def test_user_read_matches_the_contract_keys():
         "employee_code",
         "designation",
         "department",
+        "must_change_password",
     }
     assert data["id"] == str(user.id)
     assert data["employee_code"] is None

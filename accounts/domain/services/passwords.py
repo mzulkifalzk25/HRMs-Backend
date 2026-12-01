@@ -17,6 +17,8 @@ def check_new_password(password: str, user: User | None = None) -> None:
 
 
 def set_new_password(user: User, password: str) -> None:
+    """The person's own password; ends the temporary-password state."""
     check_new_password(password, user)
     user.set_password(password)
-    user.save(update_fields=["password", "updated_at"])
+    user.must_change_password = False
+    user.save(update_fields=["password", "must_change_password", "updated_at"])

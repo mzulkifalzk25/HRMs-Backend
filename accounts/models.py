@@ -87,6 +87,9 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # Set when HR deactivates the account; distinguishes "inactive" from "invited".
     deactivated_at = models.DateTimeField(null=True, blank=True)
+    # True while the person still uses the emailed temporary password: every API call except
+    # the password change answers 403 `password_change_required` until they choose their own.
+    must_change_password = models.BooleanField(default=False)
 
     objects = UserManager()
     api_objects = ApiUserManager()

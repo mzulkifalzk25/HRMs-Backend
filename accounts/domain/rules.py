@@ -41,15 +41,28 @@ def can_sign_in(user: User | None) -> bool:
 
 
 def user_status(user: User) -> str:
-    """`invited` (never activated), `active`, or `inactive` (deactivated by HR)."""
+    """`invited` (has not signed in with their own password yet), `active`, or `inactive`
+    (deactivated by HR). Someone holding an emailed temporary password is still `invited`."""
     if user.deactivated_at is not None:
         return "inactive"
-    return "active" if user.is_active else "invited"
+    return "active" if user.is_active and not user.must_change_password else "invited"
 
 
 def account_status(user: User, has_invitation: bool) -> str:
-    """The login account: `active` (a password is set), `invited` (a link was sent, not used
-    yet) or `none` (only a record, no invitation sent)."""
+    """The login account: `active` (they chose their own password), `invited` (credentials or
+    a link were sent, not used yet) or `none` (only a record, nothing sent)."""
+    if user.must_change_password:
+        return "invited"
     if user.has_usable_password():
         return "active"
     return "invited" if has_invitation else "none"
+
+
+# While `must_change_password` is set, only these paths answer; everything else is 403.
+PASSWORD_CHANGE_ALLOWED_PATHS: tuple[str, ...] = (
+    "/api/v1/auth/me/",
+    "/api/v1/auth/password/change/",
+    "/api/v1/auth/logout/",
+    "/api/v1/auth/token/refresh/",
+)
+PASSWORD_CHANGE_REQUIRED = "Choose your own password before you continue."

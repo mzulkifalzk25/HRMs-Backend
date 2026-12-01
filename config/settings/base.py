@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "leave",
     "imports",
     "reports",
+    "dashboards",
 ]
 
 MIDDLEWARE = [

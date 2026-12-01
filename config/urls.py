@@ -19,6 +19,7 @@ api_v1 = [
     path("", include("leave.urls")),
     path("", include("imports.urls")),
     path("", include("reports.urls")),
+    path("", include("dashboards.urls")),
 ]
 
 urlpatterns = [

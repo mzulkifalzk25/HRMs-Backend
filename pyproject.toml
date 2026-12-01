@@ -6,6 +6,8 @@ extend-exclude = ["**/migrations/*"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF"]
 ignore = ["RUF012"]
+# User-facing texts use the contract's typography (Ali Demo’s, 14 Dec – 15 Dec, “comment”).
+allowed-confusables = ["’", "–", "“", "”"]
 
 [tool.ruff.lint.isort]
 known-first-party = [

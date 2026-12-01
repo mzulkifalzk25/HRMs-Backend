@@ -1,19 +1,179 @@
-# Local PostgreSQL for development and tests (port 5433 to avoid clashing with a system Postgres).
+# Dev stack: PostgreSQL + Redis Sentinel (1 primary, 2 replicas, 3 sentinels)
+#
+# Django resolves the Redis master through REDIS_SENTINELS / REDIS_MASTER_NAME:
+#   REDIS_SENTINELS=<host-ip>:26379,<host-ip>:26380,<host-ip>:26381
+#   REDIS_MASTER_NAME=mymaster
+#
+# Clients run on the host, so every Redis node announces the host's LAN IP.
+# Set REDIS_ANNOUNCE_IP in the .env next to this file if it isn't 192.168.11.118.
+
+x-redis-node: &redis-node
+  image: redis:7-alpine
+  restart: unless-stopped
+  networks:
+    - postgres-network
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
+x-redis-sentinel: &redis-sentinel
+  image: redis:7-alpine
+  restart: unless-stopped
+  networks:
+    - postgres-network
+  depends_on:
+    redis-primary:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "redis-cli", "-p", "26379", "ping"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
 services:
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-hrms}
-      POSTGRES_USER: ${POSTGRES_USER:-hrms}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hrms}
+  # ========================
+  # PostgreSQL (custom image with extensions)
+  # ========================
+  postgres:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: postgres/postgres17-hybrid:dev
+    container_name: postgres-postgres
+    restart: unless-stopped
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 12345
+      POSTGRES_DB: postgres
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command: ["postgres", "-c", "shared_preload_libraries=pg_search"]
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+      - ./cdc-setup/postgres-init/vector-init.sql:/docker-entrypoint-initdb.d/vector-init.sql
+    networks:
+      - postgres-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hrms}"]
-      interval: 5s
-      retries: 10
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========================
+  # Redis primary + replicas
+  # ========================
+  redis-primary:
+    <<: *redis-node
+    container_name: postgres-redis-primary
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --replica-announce-ip ${REDIS_ANNOUNCE_IP:-192.168.11.118}
+      --replica-announce-port 6379
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_primary_data:/data
+
+  redis-replica-1:
+    <<: *redis-node
+    container_name: postgres-redis-replica-1
+    command: >
+      redis-server
+      --replicaof redis-primary 6379
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --replica-announce-ip ${REDIS_ANNOUNCE_IP:-192.168.11.118}
+      --replica-announce-port 6380
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_replica_1_data:/data
+    depends_on:
+      redis-primary:
+        condition: service_healthy
+
+  redis-replica-2:
+    <<: *redis-node
+    container_name: postgres-redis-replica-2
+    command: >
+      redis-server
+      --replicaof redis-primary 6379
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --replica-announce-ip ${REDIS_ANNOUNCE_IP:-192.168.11.118}
+      --replica-announce-port 6381
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis_replica_2_data:/data
+    depends_on:
+      redis-primary:
+        condition: service_healthy
+
+  # ========================
+  # Redis Sentinels (quorum 2 of 3)
+  # ========================
+  redis-sentinel-1:
+    <<: *redis-sentinel
+    container_name: postgres-redis-sentinel-1
+    environment:
+      ANNOUNCE_IP: ${REDIS_ANNOUNCE_IP:-192.168.11.118}
+      ANNOUNCE_PORT: "26379"
+    command: &sentinel-cmd
+      - sh
+      - -c
+      - |
+        cat > /tmp/sentinel.conf <<EOF
+        port 26379
+        bind 0.0.0.0
+        protected-mode no
+        sentinel resolve-hostnames yes
+        sentinel monitor mymaster $$ANNOUNCE_IP 6379 2
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 10000
+        sentinel parallel-syncs mymaster 1
+        sentinel announce-ip $$ANNOUNCE_IP
+        sentinel announce-port $$ANNOUNCE_PORT
+        EOF
+        exec redis-server /tmp/sentinel.conf --sentinel
+    ports:
+      - "26379:26379"
+
+  redis-sentinel-2:
+    <<: *redis-sentinel
+    container_name: postgres-redis-sentinel-2
+    environment:
+      ANNOUNCE_IP: ${REDIS_ANNOUNCE_IP:-192.168.11.118}
+      ANNOUNCE_PORT: "26380"
+    command: *sentinel-cmd
+    ports:
+      - "26380:26379"
+
+  redis-sentinel-3:
+    <<: *redis-sentinel
+    container_name: postgres-redis-sentinel-3
+    environment:
+      ANNOUNCE_IP: ${REDIS_ANNOUNCE_IP:-192.168.11.118}
+      ANNOUNCE_PORT: "26381"
+    command: *sentinel-cmd
+    ports:
+      - "26381:26379"
+
+networks:
+  postgres-network:
+    driver: bridge
+    name: postgres-network
 
 volumes:
-  pgdata:
+  postgres_data:
+  redis_primary_data:
+  redis_replica_1_data:
+  redis_replica_2_data:

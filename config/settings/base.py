@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "departments",
     "employees",
     "accounts",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -148,6 +149,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "DepartmentStatusEnum": "departments.models.DepartmentStatus",
         "DesignationStatusEnum": "employees.models.DesignationStatus",
+        "AuditActionEnum": "audit.models.AuditAction",
+        "AuditEntityEnum": "audit.models.AuditEntity",
     },
 }
 

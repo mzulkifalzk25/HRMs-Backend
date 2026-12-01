@@ -8,7 +8,15 @@ select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF"]
 ignore = ["RUF012"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["accounts", "config", "departments", "employees", "organizations", "shared"]
+known-first-party = [
+    "accounts",
+    "audit",
+    "config",
+    "departments",
+    "employees",
+    "organizations",
+    "shared",
+]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.dev"

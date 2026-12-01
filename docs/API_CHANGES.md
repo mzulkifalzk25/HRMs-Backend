@@ -62,3 +62,13 @@ The backend follows its own response convention, so the frontend service layer (
 | E9 | `designations/` | plain array | Inside `data`; error `designation_title_taken` | Covered by G1/G3 |
 | E10 | `GET audit/` | `at` with milliseconds | Microseconds (G5) | Covered by G5 |
 | E11 | scope | C.1 | Ported from the mock `scopeFor`: every non-HR, non-employee role also sees direct and indirect reports | None |
+
+## settings (branch `feat/settings`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| K1 | all `settings/…` | settings object | Inside `data` (G1) | Covered by G1 |
+| K2 | `default_allocation` | `{"medical_sick": …}` | Same keys; the frontend camelizes them to `medicalSick` (mismatch S.2) | Fix S.2 in the settings schema |
+| K3 | `POST settings/holidays/` duplicate date | field error `date` | 400 `holiday_date_taken` | Covered by G3 |
+| K4 | `DELETE settings/holidays/{id}/` unknown | 404 `not_found` | 404 `holiday_not_found` | None |
+| K5 | `company.timezone` | fixed `Asia/Karachi` | The organization's zone (default `Asia/Karachi`) | None |

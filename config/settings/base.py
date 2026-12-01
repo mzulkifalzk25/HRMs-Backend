@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "accounts",
     "audit",
     "company_settings",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -157,6 +158,8 @@ SPECTACULAR_SETTINGS = {
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditEntityEnum": "audit.models.AuditEntity",
         "DecisionRuleEnum": "company_settings.models.DecisionRule",
+        "NotificationTypeEnum": "notifications.models.NotificationType",
+        "AudienceKindEnum": "notifications.models.AudienceKind",
     },
 }
 

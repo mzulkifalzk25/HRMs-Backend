@@ -14,6 +14,7 @@ api_v1 = [
     path("", include("projects.urls")),
     path("", include("audit.urls")),
     path("", include("company_settings.urls")),
+    path("", include("notifications.urls")),
 ]
 
 urlpatterns = [

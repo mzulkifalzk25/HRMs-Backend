@@ -87,3 +87,4 @@ CEO and management are normal users (usually `manager` or `employee`) in the Man
 | projects | projects with Senior/Associate PM, teams and members | `projects/documentation/projects_api.md` |
 | audit | append-only audit log (`record()` service, database trigger), HR-only list and actors | `audit/documentation/audit_api.md` |
 | company_settings | company details, default leave allocation, approval options, holidays (audited) | `company_settings/documentation/settings_api.md` |
+| notifications | in-app notifications (mutes, read tracking, `notify()` service), announcements with audiences | `notifications/documentation/notifications_api.md` |

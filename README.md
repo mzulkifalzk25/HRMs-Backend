@@ -8,7 +8,7 @@ frontend repository (`HRMs-Frontend/docs/API_INTEGRATION.md`); deviations are li
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements/dev.txt
+.venv/bin/pip install -r requirements.txt
 cp .env.example .env              # local values (DB_NAME, DB_USER, DB_PASSWORD, ...); never commit .env
 docker compose up -d postgres     # PostgreSQL 17 on localhost:5432
 docker exec postgres createdb -U postgres forbmax-hr   # once

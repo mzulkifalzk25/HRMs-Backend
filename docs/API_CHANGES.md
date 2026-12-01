@@ -94,3 +94,16 @@ The backend follows its own response convention, so the frontend service layer (
 | AT5 | F10 | `scope` optional | `scope` is **required** (`mine` or `to_review`) | Always send `scope` (the frontend already does) |
 | AT6 | unknown ids | `not_found` | `attendance_not_found`, `request_not_found` | None |
 | AT7 | reminders | job | `manage.py send_attendance_reminders` (cron, idempotent) | None |
+
+## leave (branch `feat/leave`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| L1 | all | — | Inside `data` (G1); arrays inside `data` | Covered by G1 |
+| L2 | G6 errors | field errors `leave_type`, `start_date`, `end_date`, `requested_days`, `reason`, `attachment`, `manager_ids` | One message + code (see `leave/documentation/leave_api.md`) | Covered by G3 |
+| L3 | G9 errors | field error `comment` | 400 `comment_required` | Covered by G3 |
+| L4 | G3 errors | field errors `days`, `reason` | 400 `days_invalid`, `below_used`, `reason_required` | Covered by G3 |
+| L5 | unknown request | `not_found` | `leave_not_found` | None |
+| L6 | attachments | content type from the client | Sniffed from the file's first bytes; the name must end in .pdf/.jpg/.jpeg/.png | None |
+| L7 | `LeaveBalance` model (M) | balance rows | Not stored: balances are computed from the ledger; the employee row is locked instead | None |
+| L8 | first allocation | on employee create | Created lazily on the first balance read/submission of a year (same result) | None |

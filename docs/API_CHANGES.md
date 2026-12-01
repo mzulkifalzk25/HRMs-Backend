@@ -107,3 +107,12 @@ The backend follows its own response convention, so the frontend service layer (
 | L6 | attachments | content type from the client | Sniffed from the file's first bytes; the name must end in .pdf/.jpg/.jpeg/.png | None |
 | L7 | `LeaveBalance` model (M) | balance rows | Not stored: balances are computed from the ledger; the employee row is locked instead | None |
 | L8 | first allocation | on employee create | Created lazily on the first balance read/submission of a year (same result) | None |
+
+## imports (branch `feat/imports`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| I-1 | I1 errors | field error `file` | One message + code: `file_invalid`, `file_empty`, `file_too_large`, `too_many_rows` | Covered by G3 |
+| I-2 | I5 errors | field errors per mapping key | 400 `mapping_invalid`, message `"<Field label>: <problem>"` (first problem only); `update_not_allowed` | Show the message at form level |
+| I-3 | `failed` status | nothing created/updated with errors | Same; a failed job cannot be run again (409 `already_executed`) | None |
+| I-4 | dependencies | — | `openpyxl`, `xlrd` added to `requirements/base.txt` | None |

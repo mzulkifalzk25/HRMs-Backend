@@ -31,8 +31,9 @@ phone, designation, joining date, managers, teams and projects.
 ```
 
 `status` ∈ `invited` (never set a password), `active`, `inactive` (deactivated by HR).
-`account` (added, also on directory rows) ∈ `none` (a record only, no invitation sent yet, e.g.
-after a sheet import), `invited` (link sent, not used), `active` (password set).
+`account` (added, also on directory rows) ∈ `none` (a record only, nothing sent yet, e.g. after a
+sheet import), `invited` (credentials emailed, own password not chosen yet), `active` (own
+password set).
 Directory rows (D.2): `{id, employee_code, first_name, last_name, email, role, status,
 department_name, designation_title, manager_names, joining_date}`.
 Reporting lines (D.7): `{id, name, designation, department_name, role, status, manager_ids}`.
@@ -43,10 +44,10 @@ Reporting lines (D.7): `{id, name, designation, department_name, role, status, m
 |---|---|---|---|---|---|
 | GET | `employees/` | all except `employee` (scope below) | `page`, `page_size` (≤ 5000 for CSV export), `search` (name, email, code), `department`, `team`, `role`, `status`, `manager` (direct reports of that id), `account` (`none`, `invited`, `active`), `ordering` ∈ `last_name`, `-last_name`, `joining_date`, `-joining_date`, `employee_code`, `-employee_code` | 200 page of directory rows | 400 bad filter; 403 for `employee` |
 | GET | `employees/{id}/` | own id; others in scope | — | 200 profile | 404 `employee_not_found` |
-| POST | `employees/` | HR | `{first_name, last_name, email, phone?, role, department_id, designation_id, joining_date, manager_ids?, team_ids?, project_ids?}` | 201 profile (`status: invited`, new `employee_code`); invitation emailed on commit; audit `created` | 400 see codes; 403 |
+| POST | `employees/` | HR | `{first_name, last_name, email, phone?, role, department_id, designation_id, joining_date, manager_ids?, team_ids?, project_ids?}` | 201 profile (`status: invited`, new `employee_code`); credentials emailed on commit; audit `created` | 400 see codes; 403 |
 | PATCH | `employees/{id}/` | HR | changed fields only; lists replace the whole list | 200 profile; audit `updated` with before/after of changed fields | 400; 403; 404 |
 | POST | `employees/{id}/deactivate/` | HR | `{reason}` (≥ 5 chars) | 200 profile (`inactive`); sessions ended, pending link retired; audit `deactivated` | 400 `cannot_deactivate_self`; 409 `already_inactive`; 404 |
-| POST | `employees/{id}/activate/` | HR | — | 200 profile: `active`, or `invited` with a fresh invitation link when the person never set a password; audit `activated` | 400 `cannot_deactivate_self`; 409 `not_inactive`; 404 |
+| POST | `employees/{id}/activate/` | HR | — | 200 profile: `active`, or `invited` with fresh emailed credentials when the person never set a password; audit `activated` | 400 `cannot_deactivate_self`; 409 `not_inactive`; 404 |
 | POST | `employees/accounts/` | HR | `{employee_ids: [...]}` or `{all_without_account: true}`, optional `resend` | 200 `{invited: [ids], skipped: [{employee_id, reason}]}`; invitations emailed on commit; audit `updated` (`Account`) | 400 neither given; 404 an id outside the organization |
 | GET | `employees/reporting-lines/` | all six roles | — | 200 plain array of everyone in the organization (inactive included) | 401 |
 | GET | `designations/` | all six roles | — | 200 plain array `{id, title, status, headcount}` | 401 |
@@ -58,8 +59,9 @@ Reporting lines (D.7): `{id, name, designation, department_name, role, status, m
 People can exist as records without a login (sheet import, `imports/documentation/imports_api.md`).
 HR creates their accounts whenever they choose with one call to `POST employees/accounts/`: for the
 chosen people, or `all_without_account: true` for everyone without one. Creating an account sends
-the invitation link; the person sets their own password. Inactive people and people with an
-account are skipped (with a reason); people with an unused link are skipped unless `resend: true`.
+an email with their login email and a temporary password; they must choose their own password
+at first sign-in. Inactive people and people with an account are skipped (with a reason); people
+who have not signed in yet are skipped unless `resend: true` (a new temporary password).
 `GET employees/?account=none` lists who still needs an account.
 
 ## Scope (C.1, D-044, D-085)

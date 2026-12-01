@@ -10,7 +10,7 @@ Mapping keys are the camelCase field keys below (`*` = required).
 
 | `type` | Fields | Match / duplicates | Effect |
 |---|---|---|---|
-| `employees` | `firstName*`, `lastName*`, `email*`, `role*` (label or value), `department*` (name or code), `designation*` (title), `joiningDate*` (YYYY-MM-DD), `phone`, `managerEmails` (`;`-separated) | by email; existing → `skip` unless `update_existing` (then department, designation, phone) | create (status `invited`, invitation sent, audited) / update (audited) |
+| `employees` | `firstName*`, `lastName*`, `email*`, `role*` (label or value), `department*` (name or code), `designation*` (title), `joiningDate*` (YYYY-MM-DD), `phone`, `managerEmails` (`;`-separated) | by email; existing → `skip` unless `update_existing` (then department, designation, phone) | create (status `invited`, credentials emailed, audited) / update (audited) |
 | `attendance` | `employeeCode*`, `date*`, `checkIn*`, `checkOut` (HH:MM[:SS], organization local time) | employee + date; existing → `skip`; only past days | record classified like a check-in |
 | `leave_history` | `employeeCode*`, `leaveType*` (Medical/Sick, Sick, Casual, Annual), `startDate*`, `endDate*`, `reason` | overlap with pending/approved leave or earlier rows → `skip` | approved request + `deduction`, no notifications; `error` when the balance does not cover it |
 | `leave_balances` | `employeeCode*`, `leaveType*`, `year*`, `allocated*` (0–365) | `skip` unless `update_existing`; below `used` → `error` | ledger `adjustment` "Imported opening balance (N days)" |
@@ -46,7 +46,7 @@ Row result: `{row, action, key, messages, changes}`; `action` ∈ `create`, `upd
 - Execution locks the job, plans again (data may have changed since the dry run), and applies
   each row in its own savepoint: a failing row becomes `error`, the others still apply. It runs
   at most once. One audit entry `import` / `imported` with the counts.
-- Employee rows go through the same use cases as the API (validation, invitation, audit).
+- Employee rows go through the same use cases as the API (validation, credentials email, audit).
 - No notifications for imported leave or import completion (H.2: not implemented).
 
 ## HR employee record sheet (`POST employees/import/`)

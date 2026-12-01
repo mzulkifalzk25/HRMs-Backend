@@ -94,3 +94,4 @@ CEO and management are normal users (usually `manager` or `employee`) in the Man
 | company_settings | company details, default leave allocation, approval options, holidays (audited) | `company_settings/documentation/settings_api.md` |
 | notifications | in-app notifications (mutes, read tracking, `notify()` service), announcements with audiences | `notifications/documentation/notifications_api.md` |
 | attendance | check-in/out with the Karachi policy, history, team records, HR corrections, correction requests, summary, reminders command | `attendance/documentation/attendance_api.md` |
+| leave | balances and ledger, HR adjustments, routing preview, apply (multipart), approvals workflow with HR override, cancel, inbox, summary | `leave/documentation/leave_api.md` |

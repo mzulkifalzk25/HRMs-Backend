@@ -31,7 +31,7 @@ def _days() -> serializers.IntegerField:
     return serializers.IntegerField(min_value=0, max_value=ALLOCATION_MAX_DAYS)
 
 
-class AllocationWriteSerializer(serializers.Serializer):
+class DefaultAllocationWriteSerializer(serializers.Serializer):
     medical_sick = _days()
     casual = _days()
     annual = _days()

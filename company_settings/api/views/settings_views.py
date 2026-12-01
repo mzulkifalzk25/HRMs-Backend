@@ -9,9 +9,9 @@ from rest_framework.views import APIView
 from accounts.api.permissions import IsAppUser, IsHRAdmin
 from company_settings.api.serializers.settings_read import SettingsReadSerializer
 from company_settings.api.serializers.settings_write import (
-    AllocationWriteSerializer,
     ApprovalsWriteSerializer,
     CompanyWriteSerializer,
+    DefaultAllocationWriteSerializer,
     HolidayWriteSerializer,
 )
 from company_settings.use_cases.settings import (
@@ -58,10 +58,13 @@ class CompanySettingsView(APIView):
 class AllocationSettingsView(APIView):
     permission_classes = [IsHRAdmin]
 
-    @extend_schema(request=AllocationWriteSerializer, responses=SettingsReadSerializer)
+    @extend_schema(request=DefaultAllocationWriteSerializer, responses=SettingsReadSerializer)
     def put(self, request: Request) -> Response:
         return _write(
-            request, AllocationWriteSerializer, UpdateAllocationUseCase, "Allocation updated."
+            request,
+            DefaultAllocationWriteSerializer,
+            UpdateAllocationUseCase,
+            "Allocation updated.",
         )
 
 

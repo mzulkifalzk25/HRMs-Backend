@@ -46,3 +46,19 @@ The backend follows its own response convention, so the frontend service layer (
 | DP3 | — | nothing is deleted (R-008) | **Added** `DELETE departments/{id}/` for empty departments only (409 `department_in_use` otherwise), because HR may delete seeded defaults | Optional: no delete button yet |
 | DP4 | — | departments are set up by HR | **Added** seeding: new organizations start with Frontend, Backend, Project Management, Management, Office Staff | None |
 | DP5 | `POST users/` (added in O3) | — | `department_id` is now **required** on create; `PATCH` accepts it; user objects include `department_id`; list filter `?department=` | Send `department_id` when creating people |
+
+## employees, teams, projects, audit (branch `feat/employees`)
+
+| # | Endpoint | Contract | Backend | Frontend change |
+|---|---|---|---|---|
+| E1 | `GET employees/` | page `{count, next, previous, results}` | Inside `data` (G1); `page_size` up to 5000 | Covered by G1 |
+| E2 | all employee errors | field map (`email`, `manager_ids`, …) | One message + code: `email_taken`, `department_invalid`, `designation_invalid`, `manager_invalid`, `manager_self`, `reporting_loop`, `team_invalid`, `project_invalid`, `cannot_change_own_role`, `cannot_deactivate_self` | Covered by G3 (form-level message) |
+| E3 | `employee_code` | format open (mock `FBX-####`) | `EMP-0001`, sequential per organization (Q-ORG-01) | None |
+| E4 | `POST employees/{id}/deactivate/`, `activate/` on an already inactive / not inactive person | not covered | 409 `already_inactive` / `not_inactive` | None |
+| E5 | `POST employees/{id}/activate/` for someone who never accepted the invitation | `status: invited` | Same, and a **fresh invitation email** is sent (deactivation retired the old link) | None |
+| E6 | `employee.id` | UUID | Equals the user id (`auth/me` `id`) | None |
+| E7 | `POST users/` (O3) | — | Creates an account **without** an employee record; use `POST employees/` for people | Do not use `users/` to add people |
+| E8 | `teams/`, `projects/` | plain arrays | `{"message", "data": [ … ]}`; errors `team_name_taken`, `team_lead_invalid`, `team_member_invalid`, `project_code_taken`, `senior_pm_invalid`, `associate_pm_invalid` | Covered by G1/G3 |
+| E9 | `designations/` | plain array | Inside `data`; error `designation_title_taken` | Covered by G1/G3 |
+| E10 | `GET audit/` | `at` with milliseconds | Microseconds (G5) | Covered by G5 |
+| E11 | scope | C.1 | Ported from the mock `scopeFor`: every non-HR, non-employee role also sees direct and indirect reports | None |

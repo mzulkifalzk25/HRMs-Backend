@@ -11,6 +11,7 @@ ignore = ["RUF012"]
 known-first-party = [
     "accounts",
     "audit",
+    "company_settings",
     "config",
     "departments",
     "employees",

@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "projects",
     "accounts",
     "audit",
+    "company_settings",
 ]
 
 MIDDLEWARE = [
@@ -155,6 +156,7 @@ SPECTACULAR_SETTINGS = {
         "ProjectStatusEnum": "projects.models.ProjectStatus",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditEntityEnum": "audit.models.AuditEntity",
+        "DecisionRuleEnum": "company_settings.models.DecisionRule",
     },
 }
 

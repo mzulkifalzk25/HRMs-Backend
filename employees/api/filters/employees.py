@@ -48,11 +48,14 @@ class EmployeeFilter(django_filters.FilterSet):
         return queryset.filter(user__deactivated_at__isnull=True, user__is_active=value == "active")
 
     def by_account(self, queryset: QuerySet, name: str, value: str) -> QuerySet:
-        """`none`: records without a login yet; `invited`: link sent; `active`: password set."""
+        """`none`: no login yet; `invited`: credentials sent, not used; `active`: own password."""
         usable = ~Q(user__password__startswith="!")
+        temporary = Q(user__must_change_password=True)
         if value == "active":
-            return queryset.filter(usable)
-        return queryset.exclude(usable).filter(has_invitation=value == "invited")
+            return queryset.filter(usable & ~temporary)
+        if value == "invited":
+            return queryset.filter(temporary | (~usable & Q(has_invitation=True)))
+        return queryset.filter(~usable, ~temporary, has_invitation=False)
 
     def by_ordering(self, queryset: QuerySet, name: str, value: str) -> QuerySet:
         return queryset.order_by(*ORDERING[value], "pk")

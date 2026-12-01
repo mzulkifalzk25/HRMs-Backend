@@ -209,6 +209,8 @@ def test_one_click_accounts_for_chosen_people_or_everyone(hr, django_capture_on_
     assert data["invited"] == [str(ayesha.pk)]
     assert data["skipped"][0]["reason"].startswith("This employee is inactive")
     assert [m.to for m in mail.outbox] == [["ayesha@example.test"]]
+    assert "Temporary password:" in mail.outbox[0].body
+    assert Employee.objects.get(pk=ayesha.pk).user.must_change_password
     profile = client.get(f"/api/v1/employees/{ayesha.pk}/").json()["data"]
     assert profile["account"] == "invited"
     with django_capture_on_commit_callbacks(execute=True):

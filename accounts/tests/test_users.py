@@ -10,7 +10,7 @@ from accounts.api.serializers.org_user_write import (
     OrgUserCreateWriteSerializer,
     OrgUserUpdateWriteSerializer,
 )
-from accounts.tests.helpers import UserFactory, sign_in
+from accounts.tests.helpers import UserFactory, emailed_password, sign_in
 from accounts.use_cases.users.create import CreateOrgUserUseCase
 from accounts.use_cases.users.deactivate import DeactivateOrgUserUseCase
 from accounts.use_cases.users.list import ListOrgUsersUseCase
@@ -41,7 +41,7 @@ def hr_client():
 
 
 class TestCreateFlow:
-    def test_hr_creates_a_user_who_sets_a_password_and_signs_in(
+    def test_hr_creates_a_user_who_gets_credentials_and_must_change_them(
         self, hr_client, mailoutbox, django_capture_on_commit_callbacks
     ):
         with django_capture_on_commit_callbacks(execute=True):
@@ -57,25 +57,33 @@ class TestCreateFlow:
             )
         assert response.status_code == 201
         body = response.json()
-        assert body["message"] == "User created. An invitation email was sent."
+        assert body["message"] == "User created. Login credentials were emailed."
         assert body["data"]["status"] == "invited"
         assert body["data"]["email"] == "new.hire@formbaxhr.test"
-        assert body["data"]["department_id"] == str(hr_client.department.id)
         assert len(mailoutbox) == 1 and mailoutbox[0].to == ["new.hire@formbaxhr.test"]
-        token = invitation_token(mailoutbox[0])
+        assert "Login email: new.hire@formbaxhr.test" in mailoutbox[0].body
+        temporary = emailed_password(mailoutbox[0])
 
-        anon = APIClient()
-        accept = anon.post(
-            "/api/v1/auth/invitations/accept/", {"token": token, "password": NEW_PASSWORD}
-        )
-        assert accept.status_code == 200
-        login = anon.post(
-            "/api/v1/auth/login/", {"email": "new.hire@formbaxhr.test", "password": NEW_PASSWORD}
+        api = APIClient()
+        login = api.post(
+            "/api/v1/auth/login/", {"email": "new.hire@formbaxhr.test", "password": temporary}
         )
         assert login.status_code == 200
         user = login.json()["data"]["user"]
-        assert user["role"] == "employee"
-        assert user["department"] == hr_client.department.name
+        assert user["must_change_password"] is True
+        api.credentials(HTTP_AUTHORIZATION=f"Bearer {login.json()['data']['access']}")
+        assert api.get("/api/v1/auth/me/").status_code == 200
+        blocked = api.get("/api/v1/attendance/me/today/")
+        assert blocked.status_code == 403
+        assert blocked.json()["code"] == "password_change_required"
+        changed = api.post(
+            "/api/v1/auth/password/change/",
+            {"current_password": temporary, "new_password": NEW_PASSWORD},
+        )
+        assert changed.status_code == 200
+        assert changed.json()["data"]["user"]["must_change_password"] is False
+        api.credentials(HTTP_AUTHORIZATION=f"Bearer {changed.json()['data']['access']}")
+        assert api.get("/api/v1/departments/").status_code == 200
         detail = hr_client.get(f"{USERS}/{user['id']}/").json()["data"]
         assert detail["status"] == "active"
 
@@ -154,18 +162,18 @@ class TestManage:
         refused = hr_client.post(f"{USERS}/{active.id}/resend-invitation/")
         assert refused.status_code == 409 and refused.json()["code"] == "not_invited"
 
-    def test_resent_invitation_replaces_the_old_link(
+    def test_resent_credentials_replace_the_old_password(
         self, hr_client, mailoutbox, django_capture_on_commit_callbacks
     ):
         invited = UserFactory(organization=hr_client.hr.organization, is_active=False)
         with django_capture_on_commit_callbacks(execute=True):
+            first = hr_client.post(f"{USERS}/{invited.id}/resend-invitation/")
             hr_client.post(f"{USERS}/{invited.id}/resend-invitation/")
-            hr_client.post(f"{USERS}/{invited.id}/resend-invitation/")
-        old, new = (invitation_token(m) for m in mailoutbox)
-        check = APIClient().post("/api/v1/auth/invitations/validate/", {"token": old})
-        assert check.json()["data"]["status"] == "used"
-        check = APIClient().post("/api/v1/auth/invitations/validate/", {"token": new})
-        assert check.json()["data"]["status"] == "valid"
+        assert first.json()["message"] == "New login credentials were emailed."
+        old, new = (emailed_password(m) for m in mailoutbox)
+        login = "/api/v1/auth/login/"
+        assert APIClient().post(login, {"email": invited.email, "password": old}).status_code == 401
+        assert APIClient().post(login, {"email": invited.email, "password": new}).status_code == 200
 
 
 class TestUseCases:

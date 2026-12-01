@@ -1,11 +1,11 @@
 """Login accounts for people who exist as records only (for example after an HR sheet import).
 
-Creating an account = sending the invitation link (D-043): the person sets their own password;
-passwords are never chosen by HR, emailed or stored in plain text.
+Creating an account = emailing the login email and a random temporary password; the person must
+choose their own password at first sign-in. HR never sees or chooses the password.
 """
 
 from accounts.domain.rules import account_status, user_status
-from accounts.domain.services.invitations import invite_user
+from accounts.domain.services.credentials import send_credentials
 from audit.domain.services.entries import record
 from audit.models import AuditAction, AuditEntity
 from employees.domain.services.history import employee_label
@@ -13,8 +13,9 @@ from employees.models import Employee
 
 
 def create_accounts(actor, employees: list[Employee], *, resend: bool = False) -> dict:
-    """Invites each person who has no account (and, with `resend`, those whose link is still
-    unused). Deactivated people and people who already set a password are skipped."""
+    """Emails credentials to each person who has no account (and, with `resend`, a new temporary
+    password to those who have not signed in yet). Deactivated people and people who already
+    chose their own password are skipped."""
     invited, skipped = [], []
     for employee in employees:
         user = employee.user
@@ -28,11 +29,11 @@ def create_accounts(actor, employees: list[Employee], *, resend: bool = False) -
         elif account == "active":
             reason = "This employee already has an account."
         elif account == "invited" and not resend:
-            reason = "An invitation was already sent. Choose resend to send a new link."
+            reason = "Credentials were already sent. Choose resend to send new ones."
         if reason:
             skipped.append({"employee_id": str(employee.pk), "reason": reason})
             continue
-        invite_user(user)
+        send_credentials(user)
         record(
             actor,
             AuditAction.UPDATED,
@@ -40,7 +41,7 @@ def create_accounts(actor, employees: list[Employee], *, resend: bool = False) -
             employee.pk,
             employee_label(employee),
             before={"Account": account},
-            after={"Account": "invitation sent"},
+            after={"Account": "credentials sent"},
         )
         invited.append(str(employee.pk))
     return {"invited": invited, "skipped": skipped}

@@ -42,21 +42,15 @@ def test_superuser_onboards_and_hr_signs_in(
     assert len(mailoutbox) == 1
     mail = mailoutbox[0]
     assert mail.to == ["sana.demo@formbax.test"]
-    token = re.search(r"/invite\?token=([\w-]+)", mail.body).group(1)
+    temporary = re.search(r"Temporary password: (\S+)", mail.body).group(1)
 
     api = APIClient()
-    password = "Sana-Strong-Passphrase"
-    assert (
-        api.post(
-            "/api/v1/auth/invitations/accept/", {"token": token, "password": password}
-        ).status_code
-        == 200
-    )
     login = api.post(
-        "/api/v1/auth/login/", {"email": "sana.demo@formbax.test", "password": password}
+        "/api/v1/auth/login/", {"email": "sana.demo@formbax.test", "password": temporary}
     )
     assert login.status_code == 200
-    assert login.json()["data"]["user"]["role"] == "hr_admin"
+    user = login.json()["data"]["user"]
+    assert user["role"] == "hr_admin" and user["must_change_password"] is True
 
 
 def test_onboarding_errors_stay_on_the_form(platform_admin):

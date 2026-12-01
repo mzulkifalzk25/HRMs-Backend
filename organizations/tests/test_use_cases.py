@@ -27,9 +27,10 @@ def test_creates_organization_and_invited_hr(mailoutbox, django_capture_on_commi
     hr = result.hr_user
     assert result.organization.slug == "formbax-demo"
     assert hr.organization == result.organization and hr.role == "hr_admin"
-    assert user_status(hr) == "invited" and not hr.has_usable_password()
+    assert user_status(hr) == "invited" and hr.must_change_password
     assert len(mailoutbox) == 1
-    assert "Your login email: sana.demo@formbax.test" in mailoutbox[0].body
+    assert "Login email: sana.demo@formbax.test" in mailoutbox[0].body
+    assert "Temporary password: " in mailoutbox[0].body
 
 
 def test_is_all_or_nothing(mailoutbox, django_capture_on_commit_callbacks):

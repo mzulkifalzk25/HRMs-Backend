@@ -18,7 +18,7 @@ class Onboarding:
 class CreateOrganizationUseCase:
     """Platform superuser onboards a customer: organization + its first HR Administrator.
 
-    All or nothing. The HR user gets the invitation email (login email + set-password link)
+    All or nothing. The HR user gets an email with the login email and a temporary password
     after the transaction commits; no password is ever set or sent by the platform.
     """
 

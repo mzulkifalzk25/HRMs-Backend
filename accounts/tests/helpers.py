@@ -58,3 +58,12 @@ def sign_in(client, user, password=PASSWORD):
 
 
 ROLES = ALL_ROLES
+
+
+def emailed_password(mail) -> str:
+    """The temporary password from a credentials email."""
+    import re
+
+    match = re.search(r"Temporary password: (\S+)", mail.body)
+    assert match, mail.body
+    return match.group(1)

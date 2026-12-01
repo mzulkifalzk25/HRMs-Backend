@@ -50,7 +50,7 @@ class UserListCreateView(APIView):
             return use_case_error_response(exc)
         return success_response(
             OrgUserReadSerializer(user).data,
-            "User created. An invitation email was sent.",
+            "User created. Login credentials were emailed.",
             status.HTTP_201_CREATED,
         )
 
@@ -106,4 +106,6 @@ class UserResendInvitationView(APIView):
             user = ResendInvitationUseCase().execute(user)
         except USE_CASE_ERRORS as exc:
             return use_case_error_response(exc)
-        return success_response(OrgUserReadSerializer(user).data, "Invitation sent again.")
+        return success_response(
+            OrgUserReadSerializer(user).data, "New login credentials were emailed."
+        )

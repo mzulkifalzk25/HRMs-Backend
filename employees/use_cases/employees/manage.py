@@ -143,7 +143,9 @@ class CreateAccountsUseCase:
             chosen = [
                 e
                 for e in employees.filter(user__deactivated_at__isnull=True)
-                if not e.user.has_usable_password() and not e.has_invitation
+                if not e.user.has_usable_password()
+                and not e.user.must_change_password
+                and not e.has_invitation
             ]
         else:
             wanted = {str(i) for i in employee_ids or []}

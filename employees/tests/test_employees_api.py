@@ -1,6 +1,7 @@
 import pytest
 from django.core import mail
 
+from accounts.tests.helpers import make_invitation
 from audit.models import AuditEntry
 from employees.models import Employee
 from employees.tests.helpers import client_for, make_designation, make_employee
@@ -118,14 +119,17 @@ def test_deactivate_and_activate(org, django_capture_on_commit_callbacks):
         "deactivated",
         "activated",
     ]
-    invited = make_employee(org["org"])
+    invited = make_employee(org["org"])  # given access before, never signed in
     invited.user.set_unusable_password()
+    invited.user.is_active = False
     invited.user.save()
+    make_invitation(invited.user)
     client.post(f"{URL}{invited.pk}/deactivate/", {"reason": "Did not join"})
     with django_capture_on_commit_callbacks(execute=True):
         again = client.post(f"{URL}{invited.pk}/activate/")
     assert again.json()["data"]["status"] == "invited"
-    assert len(mail.outbox) == 1  # a fresh invitation
+    assert len(mail.outbox) == 1  # fresh credentials
+    assert "Temporary password:" in mail.outbox[0].body
 
 
 def test_directory_scope_filters_and_ordering(org):

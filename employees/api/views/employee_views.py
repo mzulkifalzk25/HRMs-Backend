@@ -63,7 +63,7 @@ class EmployeeListCreateView(APIView):
             return use_case_error_response(exc)
         return success_response(
             EmployeeReadSerializer(employee).data,
-            "Employee created. An invitation email was sent.",
+            "Employee created. Login credentials were emailed.",
             status.HTTP_201_CREATED,
         )
 
@@ -145,7 +145,7 @@ class ReportingLinesView(APIView):
 
 
 class CreateAccountsView(APIView):
-    """HR creates login accounts (sends invitations) whenever and for whoever they choose."""
+    """HR creates login accounts (emails credentials) whenever and for whoever they choose."""
 
     permission_classes = [IsHRAdmin]
 
@@ -158,4 +158,4 @@ class CreateAccountsView(APIView):
         except USE_CASE_ERRORS as exc:
             return use_case_error_response(exc)
         count = len(result["invited"])
-        return success_response(result, f"{count} invitation{'' if count == 1 else 's'} sent.")
+        return success_response(result, f"Credentials emailed to {count} employee(s).")

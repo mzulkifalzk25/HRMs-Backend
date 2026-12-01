@@ -9,6 +9,7 @@ api_v1 = [
     path("health/", HealthView.as_view(), name="health"),
     path("", include("accounts.urls")),
     path("", include("departments.urls")),
+    path("", include("employees.urls")),
     path("", include("teams.urls")),
     path("", include("projects.urls")),
     path("", include("audit.urls")),

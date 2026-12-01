@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "departments",
     "employees",
     "teams",
+    "projects",
     "accounts",
     "audit",
 ]
@@ -151,6 +152,7 @@ SPECTACULAR_SETTINGS = {
         "DepartmentStatusEnum": "departments.models.DepartmentStatus",
         "DesignationStatusEnum": "employees.models.DesignationStatus",
         "TeamStatusEnum": "teams.models.TeamStatus",
+        "ProjectStatusEnum": "projects.models.ProjectStatus",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditEntityEnum": "audit.models.AuditEntity",
     },

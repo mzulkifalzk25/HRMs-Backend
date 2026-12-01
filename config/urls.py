@@ -10,6 +10,7 @@ api_v1 = [
     path("", include("accounts.urls")),
     path("", include("departments.urls")),
     path("", include("teams.urls")),
+    path("", include("projects.urls")),
     path("", include("audit.urls")),
 ]
 

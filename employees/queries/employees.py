@@ -11,8 +11,13 @@ NOT_FOUND = "The requested employee was not found."
 def org_employees(organization) -> QuerySet[Employee]:
     return (
         Employee.objects.for_org(organization)
+        .filter(user__is_deleted=False)
         .select_related("user", "user__department", "designation")
-        .prefetch_related(Prefetch("managers", queryset=Employee.objects.select_related("user")))
+        .prefetch_related(
+            Prefetch("managers", queryset=Employee.objects.select_related("user")),
+            "teams",
+            "projects",
+        )
     )
 
 

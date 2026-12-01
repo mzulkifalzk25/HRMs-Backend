@@ -68,6 +68,7 @@ TEMPLATES = [
     },
 ]
 
+
 def _db(name: str, legacy: str, default: str) -> str:
     """`DB_*` names (current) win over the older `POSTGRES_*` names."""
     return env(name, env(legacy, default))
